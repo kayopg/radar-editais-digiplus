@@ -284,6 +284,10 @@ const foraDaFaixa = (uf, v, q) => !UFS_SEM_FAIXA.includes(uf) && v >= FAIXA_SO_C
 // nao vale a viagem. Valor ZERO e orcamento sigiloso e fica: nao se sabe o tamanho,
 // e pode ser grande (decisao do usuario em 31/08/2026).
 const PISO_EDITAL = 4000;
+// e o do topico das batedeiras planetarias industriais de UFS_BATEDEIRA, que conta
+// so as batedeiras do edital (usuario, 30/11/2026: "para esse topico, coloque o
+// piso de R$6000,00 por edital"). O sigiloso fica, como no resto.
+const PISO_EDITAL_BATEDEIRA = 6000;
 
 // 5.7 - categorias SUSPENSAS: continuam sendo reconhecidas (termos, vetos, linhas por
 // UF), mas o item nao entra na lista — e o valor dele conta para o piso do edital, para
@@ -1554,7 +1558,7 @@ for (const o of cands) {
   const qtd = keep.reduce((s, x) => s + x[1], 0);
   const val = Math.round(keep.reduce((s, x) => s + x[1] * x[2], 0));
   // (com o valor dos itens de categoria suspensa, que nao entram mas contam)
-  if (val > 0 && val + valSuspenso <= PISO_EDITAL) { vPiso++; continue; }
+  if (val > 0 && val + valSuspenso <= (soBatedeira ? PISO_EDITAL_BATEDEIRA : PISO_EDITAL)) { vPiso++; continue; }
   bruto.push({
     mun: limpa(o.municipio_nome), uf: o.uf, org: limpa(o.orgao_nome), ed: limpa(o.title),
     // cabecalho padrao do edital: objeto e o que faltava, e e o campo mais importante

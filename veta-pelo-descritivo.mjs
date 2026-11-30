@@ -41,6 +41,8 @@ const lista = nome => {
   return eval(fonte.slice(fonte.indexOf('[', i), fonte.indexOf('];', i) + 1));
 };
 const PISO_EDITAL = Number((fonte.match(/const PISO_EDITAL = (\d+)/) || [])[1]) || 4000;
+// e o do topico das batedeiras (30/11/2026: "para esse topico, coloque o piso de R$6000,00 por edital")
+const PISO_EDITAL_BATEDEIRA = Number((fonte.match(/const PISO_EDITAL_BATEDEIRA = (\d+)/) || [])[1]) || 6000;
 
 // Por categoria, como no varredura.mjs: "paciente" solto derrubaria item de
 // outra categoria. A lista geral do varredura (VETO_ITEM) NAO entra aqui: foi
@@ -583,7 +585,7 @@ for (const e of dados.editais) {
   if (itens.length === e[C.itens].length) { ficam.push(e); continue; }
   const qtd = itens.reduce((s, x) => s + x[1], 0);
   const val = Math.round(itens.reduce((s, x) => s + x[1] * x[2], 0));
-  if (!itens.length || (val > 0 && val + valSuspenso <= PISO_EDITAL)) {
+  if (!itens.length || (val > 0 && val + valSuspenso <= (doTopicoBatedeira(e) ? PISO_EDITAL_BATEDEIRA : PISO_EDITAL))) {
     editaisFora++;
     console.log(`  sai o edital ${nome}: ${itens.length ? 'R$ ' + val + ' fica abaixo do piso' : 'sem item'}`);
     continue;

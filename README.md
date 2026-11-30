@@ -38,7 +38,9 @@ palavra, "profissional", "tipo: industrial", bacia de 10 litros ou mais; a "semi
 com 10 litros ou mais), e sai a batedeira de outro tipo (espiral de massa, "Batedeira Cereal" agrícola,
 pele de tambor). O edital vai para o `docs/dados.json` com o tópico
 `batedeira` na coluna 24, e o site o mostra numa aba própria ("Batedeiras planetárias
-industriais"), com os seus filtros, números do topo e agenda; a lista principal não muda.
+industriais"), com os seus filtros, números do topo e agenda; a lista principal não muda. O piso do
+edital nesse tópico é de **R$ 6.000**, contando só as batedeiras (`PISO_EDITAL_BATEDEIRA`; usuário, 30/11/2026:
+"para esse topico, coloque o piso de R$6000,00 por edital"); o sigiloso fica.
 
 De 05/10 a 20/10/2026 cada estado teve as suas linhas de produto. A tabela continua no
 `veto-item.mjs` (`LINHAS_DE_05_10`), testada, para o caso de alguma UF voltar a ter
