@@ -1,53 +1,6 @@
 {
- "varredura": "2026-11-27",
+ "varredura": "2026-11-30",
  "editais": [
-  {
-   "path": "76105543000135/2026/308",
-   "municipio": "São José dos Pinhais",
-   "uf": "PR",
-   "edital": "Edital nº 238/2026",
-   "objeto": "Registro de Preços para aquisição de equipamentos médicos e mobiliários hospitalares, visando suprir a necessidade dos serviços de saúde do município de São Jos",
-   "exige": [
-    "Amostra"
-   ],
-   "trechos": {
-    "Amostra": [
-     "entacao de amostra, o licitante classificado em primeiro lugar devera apresenta-la, conforme disciplinado no termo de referencia, sob pena de nao aceitacao da proposta. 9.8.1. no ato da entrega a(s) amostra(s) (equipamentos) devera(ao) ser acompanhada(s) por tecnico da empresa , o qual participara da demonstracao do equipamento junto aos responsaveis tecnicos da sms para completa analise do(s) pro"
-    ]
-   }
-  },
-  {
-   "path": "56089790000188/2026/351",
-   "municipio": "São Paulo",
-   "uf": "SP",
-   "edital": "Edital nº 203/2026",
-   "objeto": "Aquisição de utensílios de consumo para atender às necessidades operacionais e científicas dos pesquisadores do Instituto de Pesquisas Ambientais - IPA.",
-   "exige": [
-    "Garantia contratual"
-   ],
-   "trechos": {
-    "Garantia contratual": [
-     "da contratacao 12.1. considerando a natureza do objeto, consistente na aquisicao de materiais de consumo destinados as atividades laboratoriais, entende-se que nao se mostra necessaria a exigencia de garantia contratual, uma vez que a contratacao possui carater de fornecimento de bens, com entregas passiveis de conferencia e recebimento pela administracao. 12.2. a exigencia de garantia contratual,",
-     "aria a exigencia de garantia contratual, uma vez que a contratacao possui carater de fornecimento de bens, com entregas passiveis de conferencia e recebimento pela administracao. 12.2. a exigencia de garantia contratual, neste caso, nao se apresenta como medida necessaria ou proporcional para mitigacao dos riscos envolvidos, tendo em vista que eventuais desconformidades nos materiais entregues pod"
-    ]
-   }
-  },
-  {
-   "path": "83102277000152/2026/620",
-   "municipio": "Itajaí",
-   "uf": "SC",
-   "edital": "Edital nº PE 197/2026",
-   "objeto": "REGISTRO DE PREÇOS PARA EVENTUAL E FUTURA AQUISIÇÃO DE MATERIAIS, EQUIPAMENTOS E ACESSÓRIOS ESPORTIVOS E PARADESPORTIVOS DESTINADOS À IMPLANTAÇÃO E AO FUNCIONAM",
-   "exige": [
-    "Amostra"
-   ],
-   "trechos": {
-    "Amostra": [
-     " comuns, nao sera exigido atestado de capacidade tecnica, sem prejuizo da comprovacao da conformidade dos produtos na fase de julgamento e de recebimento. 1.5 – dos criterios de aceitacao da proposta amostras 1.5.1. sera exigida amostra fisica exclusivamente dos itens 1, 6, 7, 8, 12, 20, 21, 22, 23, 25, 31 e 37, considerando a necessidade de avaliacao direta, conforme a natureza do respectivo prod",
-     "atureza do respectivo produto, de sua composicao, acabamento, dimensoes, peso, funcionalidade, protecao, flexibilidade, aderencia, resistencia, sonoridade e adequacao a finalidade esportiva. 1.5.2. a amostra devera corresponder ao produto efetivamente ofertado e sera apresentada na seguinte proporcao: a) uma unidade, para os produtos fornecidos individualmente; b) um par, para os produtos comercia"
-    ]
-   }
-  },
   {
    "path": "78640489000153/2026/1116",
    "municipio": "Londrina",
@@ -173,6 +126,37 @@
    }
   },
   {
+   "path": "46634200000105/2026/95",
+   "municipio": "Itaí",
+   "uf": "SP",
+   "edital": "Edital nº 0072/26/2026",
+   "objeto": "MATERIAIS ODONTOLÓGICOS",
+   "exige": [
+    "Amostra"
+   ],
+   "trechos": {
+    "Amostra": [
+     " tecnicas, dos quantitativos e das unidades de fornecimento constantes do anexo i – folheto descritivo – termo de referencia. deverao tambem ser definidos os itens que necessitarao de apresentacao de amostras, bem como os respectivos criterios de avaliacao e aprovacao. a administracao devera designar os responsaveis pela gestao e fiscalizacao da ata, alem de verificar as condicoes necessarias para",
+     " tecnicas, dos quantitativos e das unidades de fornecimento constantes do anexo i – folheto descritivo – termo de referencia. deverao tambem ser definidos os itens que necessitarao de apresentacao de amostras, bem como os respectivos criterios de avaliacao e aprovacao. a administracao devera designar os responsaveis pela gestao e fiscalizacao da ata, alem de verificar as condicoes necessarias para"
+    ]
+   }
+  },
+  {
+   "path": "88000906000157/2026/454",
+   "municipio": "Alvorada",
+   "uf": "RS",
+   "edital": "Edital nº PCE 95/2026",
+   "objeto": "Contratação de empresa para manutenção de equipamentos condicionadores de ar e elaboração e manutenção do PMOC (Plano de Manutenção, Operação e Controle).",
+   "exige": [
+    "Garantia contratual"
+   ],
+   "trechos": {
+    "Garantia contratual": [
+     " termo de liquidacao preenchido e assinado, conforme disposto na alinea e, inciso i, art. 3°, da instrucao normativa nº 001/2025 da secretaria municipal de fazenda e planejamento orcamentario. 18. da garantia contratual: 18.1. no prazo de ate 10 (dez) dias apos a assinatura do contrato, a contratada devera encaminhar a diretoria de compras, licitacoes e contratos da secretaria municipal de adminis"
+    ]
+   }
+  },
+  {
    "path": "83169623000110/2026/620",
    "municipio": "Joinville",
    "uf": "SC",
@@ -291,6 +275,21 @@
    }
   },
   {
+   "path": "76170240000104/2026/315",
+   "municipio": "Telêmaco Borba",
+   "uf": "PR",
+   "edital": "Edital nº 65/2026",
+   "objeto": "Registro de preço para aquisição de suprimentos de informática.",
+   "exige": [
+    "Amostra"
+   ],
+   "trechos": {
+    "Amostra": [
+     "mitida(s) pela associacao brasileira de normas tecnicas - abnt, manual do fabricante, instrucoes normativas, ou outros documentos, informado(s) pelo contratante, conforme o caso. 4.2. da exigencia de amostra/prospecto 4.2.1. mediante solicitacao da pregoeira, devera ser enviado prospecto / ficha tecnica do fabricante para todos os itens, por meio de funcionalidade disponivel no sistema, rua wences"
+    ]
+   }
+  },
+  {
    "path": "55021455000185/2026/210",
    "municipio": "Poá",
    "uf": "SP",
@@ -307,6 +306,22 @@
     ],
     "Garantia contratual": [
      "ondente ao item (a), acima. pagina 37 de 111 fls n°__________ proc. nº 10.784/2026 ass._____________ b) sendo exigida a garantia de proposta, o licitante devera juntar a sua proposta o comprovante de prestacao de garantia em uma das modalidades previstas no § 1° do art. 96 da lei nº 14.133/2021, sob pena de desclassificacao. b.1.) sao as modalidades previstas no paragrafo 1º do artigo 96 da lei 14"
+    ]
+   }
+  },
+  {
+   "path": "51885242000140/2026/996",
+   "municipio": "Campinas",
+   "uf": "SP",
+   "edital": "Edital nº 864/2026",
+   "objeto": "Aquisição de sopradores de folhas, lavadoras de alta pressão e aspiradores profissionais de pó e água",
+   "exige": [
+    "Amostra"
+   ],
+   "trechos": {
+    "Amostra": [
+     "es ali especificados, de modo a comprovar sua aderencia as especificacoes definidas no anexo ii e para afericao da compatibilidade dos materiais/produtos/equipamentos no ato do recebimento. 9.5.1. as amostras deverao estar identificadas com o numero da licitacao, numero do item e nome da licitante. 9.5.2. a nao apresentacao das amostras, dentro do prazo estabelecido, ou a apresentacao de amostra e",
+     " dos materiais/produtos/equipamentos no ato do recebimento. 9.5.1. as amostras deverao estar identificadas com o numero da licitacao, numero do item e nome da licitante. 9.5.2. a nao apresentacao das amostras, dentro do prazo estabelecido, ou a apresentacao de amostra em desconformidade com as especificacoes contidas neste edital importam a imediata desclassificacao da licitante. 9.6. a apresentac"
     ]
    }
   },
