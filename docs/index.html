@@ -287,6 +287,16 @@ button.btn{font-family:inherit;cursor:pointer}
 [hidden]{display:none!important}
 /* ---------- Lista | Agenda | Catálogo (o Catálogo é um link: abre o Gerador de
    Catálogo, que roda em outro servidor, numa aba nova do navegador) */
+/* os topicos da lista: o radar e, a parte, as batedeiras dos outros estados (30/11/2026) */
+.topicos{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+.topicos button{font:inherit;font-size:14px;font-weight:800;padding:9px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink2);cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-align:left;transition:border-color .15s,background .15s,color .15s}
+.topicos button:hover{border-color:var(--brand);color:var(--brand-ink)}
+.topicos button[aria-selected="true"]{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-ink);box-shadow:inset 0 -3px 0 var(--brand)}
+.topicos button:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.topicos .tufs{font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--ink3)}
+.topicos .tn{font-size:12px;font-weight:800;min-width:24px;text-align:center;padding:1px 8px;border-radius:99px;background:var(--line2);color:var(--ink2);font-variant-numeric:tabular-nums}
+.topicos button[aria-selected="true"] .tn{background:var(--brand);color:#fff}
+.topico-nota{margin:8px 2px 0;font-size:13px;color:var(--ink2)}
 .vistas-linha{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .vistas{display:flex;gap:6px}
 .vistas button,.vistas-link{font:inherit;font-size:13px;font-weight:700;padding:8px 18px;border-radius:99px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink2);cursor:pointer;transition:border-color .15s,background .15s,color .15s}
@@ -426,6 +436,12 @@ button.btn{font-family:inherit;cursor:pointer}
   </div>
 </header>
 
+<div class="topicos" role="tablist" aria-label="Tópico da lista">
+  <button type="button" role="tab" id="tPrincipal" data-top="" aria-selected="true">Radar <span class="tufs" id="tUfsPrincipal"></span><span class="tn" id="tnPrincipal">—</span></button>
+  <button type="button" role="tab" id="tBatedeira" data-top="batedeira" aria-selected="false">Batedeiras planetárias industriais <span class="tufs" id="tUfsBatedeira"></span><span class="tn" id="tnBatedeira">—</span></button>
+</div>
+<p class="topico-nota" id="notaTopico" hidden>Só a <strong>batedeira planetária industrial</strong>, nos estados que saíram do radar. Os outros itens desses editais não entram.</p>
+
 <div class="controls">
   <div class="crow"><input type="search" id="q" placeholder="Buscar município, órgão ou produto…" autocomplete="off" aria-label="Buscar"><button class="clear" id="clear">limpar filtros</button></div>
   <div class="crow"><span class="clabel">Estado</span><div id="uf" style="display:flex;flex-wrap:wrap;gap:6px"></div></div>
@@ -451,6 +467,7 @@ button.btn{font-family:inherit;cursor:pointer}
   <h2>Como esta lista foi montada</h2>
   <p><strong>Fonte:</strong> API pública do PNCP, onde toda contratação da Lei 14.133/2021 é publicada por obrigação legal. Gratuita, sem login, sem intermediário.</p>
   <p><strong>Funil:</strong> <span id="nTermos">32</span> termos de busca × <span id="nEstados">8</span> estados → <span id="nCandidatos">—</span> processos candidatos → leitura item a item de cada um → descarte de tudo que exige manutenção ou mão de obra e, fora do RS e de SC, instalação ou montagem (pelo campo <code>Material × Serviço</code> do próprio PNCP e pelo descritivo do edital, quando ele manda entregar o aparelho instalado) → remoção de duplicatas (mesmo edital publicado em portais diferentes) → corte de falsos positivos → a lista acima.</p>
+  <p><strong>Batedeiras planetárias industriais:</strong> nos estados que saíram do radar (<span id="nUfsBatedeira">MG, MS, GO, DF e MT</span>) há uma busca à parte, só por esse produto, com termos de cozinha e panificação. Do edital entra só a batedeira planetária industrial (pela palavra industrial ou profissional, pela bacia de 10 litros ou mais e pelos batedores globo, gancho e leque); a doméstica e os outros itens ficam de fora. Esses editais aparecem só na aba deles.</p>
   <p><strong>Falsos positivos cortados:</strong> vans, caminhões e tratores com ar-condicionado de fábrica, leilões de veículo sucateado, diárias de hotel &ldquo;com ar-condicionado e frigobar&rdquo;, ventilador pulmonar, conector &ldquo;split bolt&rdquo;, cooler de PC, torre de micro-ondas em MDF, tubo de cobre para instalação, filtro e placa eletrônica de ar-condicionado, fórmula infantil (casa com &ldquo;liquidificador&rdquo; no descritivo), projeto executivo de climatização, sabão em pó, e itens com preço unitário incompatível com o equipamento real.</p>
   <p><strong>Ressalvas:</strong> os valores são estimativas do órgão, não referência de mercado — vários vêm zerados porque o orçamento é sigiloso. Sobram cerca de 4% de falsos positivos residuais. Confira o edital antes de cotar.</p>
   <p><strong>Filtros:</strong> estado e categoria aceitam várias opções ao mesmo tempo; prazo e preço, uma de cada vez. Nenhuma opção marcada significa "todas". Editais que já encerraram ficam no fim da lista, apagados, e não entram nos números do topo.</p>
@@ -499,6 +516,12 @@ var pronto=false;
 
 var NOW=new Date();
 var fUF=[], fCAT=[], fPZ=null, fQ="", fORD=null;
+// O TOPICO da lista (coluna 24): "" e o radar; "batedeira" e a batedeira
+// planetaria industrial dos estados que sairam do radar, numa aba a parte
+// (usuario, 30/11/2026: "crie um topico separado para buscar apenas por essas
+// batedeiras"). Cada aba tem os seus filtros, numeros do topo e agenda.
+var fTOP="", META={};
+function topicoDe(r){ return r[24] || ""; }
 
 function brl(n){
   if(!n) return "sigiloso";
@@ -600,6 +623,7 @@ function doLote(r){ return r[8].filter(function(i){ return DO_LOTE[i[0]]; }); }
 function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
 
 function pass(r){
+  if(topicoDe(r)!==fTOP) return false;
   if(fUF.length && fUF.indexOf(r[1])<0) return false;
   if(fCAT.length && !nossos(r).some(function(i){return fCAT.indexOf(i[0])>=0;})) return false;
   if(fPZ!==null){ if(encerrado(r[4]) || dias(r[4])>fPZ) return false; }
@@ -647,7 +671,8 @@ function render(){
   var abertos=rows.filter(function(r){ return !encerrado(r[4]); });
   var fechados=rows.filter(function(r){ return encerrado(r[4]); });
   rows=abertos.concat(fechados);
-  document.getElementById("count").textContent=rows.length+" de "+D.length+" editais"+(fechados.length?" · "+fechados.length+" encerrado"+(fechados.length>1?"s":""):"");
+  var doTopico=D.filter(function(r){ return topicoDe(r)===fTOP; }).length;
+  document.getElementById("count").textContent=rows.length+" de "+doTopico+" editais"+(fechados.length?" · "+fechados.length+" encerrado"+(fechados.length>1?"s":""):"");
   anima("k1",abertos.length);
   // sem resultado o total eh zero, e brl(0) diz "sigiloso" (certo para item, errado aqui)
   document.getElementById("k2").textContent=abertos.length?brl(abertos.reduce(function(a,r){return a+r[6];},0)):"—";
@@ -656,7 +681,9 @@ function render(){
   anima("k5",(function(){var s={};abertos.forEach(function(r){s[r[0]+r[1]]=1;});return Object.keys(s).length;})());
   if(vista==="agenda") renderAgenda(rows);
   var el=document.getElementById("list");
-  if(!rows.length){ el.innerHTML='<div class="empty">Nenhum edital com esses filtros.</div>'; return; }
+  if(!rows.length){ el.innerHTML='<div class="empty">'+(fTOP==="batedeira" && !doTopico
+      ? "Nenhum edital aberto com batedeira planetária industrial em "+ufsDoTopico().join(", ")+" nesta varredura."
+      : "Nenhum edital com esses filtros.")+'</div>'; return; }
   el.innerHTML=rows.map(function(r,ordem){
     var p=prazo(r[4]);
     var tg={}; nossos(r).forEach(function(i){ tg[i[0]]=(tg[i[0]]||0)+i[1]; });
@@ -2130,20 +2157,22 @@ function aviso(html){ document.getElementById("list").innerHTML='<div class="emp
 // internet voltar.
 var COPIA = "radar-dados-copia", usandoCopia = false;
 
-function usaDados(j){
-  D = j.editais || [];
-  var m = j.meta || {};
-
-  // O cabecalho mostra as 8 UFs VARRIDAS — e cobertura, e a informacao certa
+// as UFs do topico aberto: as do radar ou as das batedeiras
+function ufsDoTopico(){ return (fTOP==="batedeira" ? META.ufsBatedeira : META.ufs) || []; }
+// Os filtros de estado e de categoria do topico aberto, e as abas com quantos
+// editais abertos cada uma tem.
+function montaFiltros(){
+  var ufs = ufsDoTopico();
+  var doTopico = D.filter(function(r){ return topicoDe(r)===fTOP; });
+  // O cabecalho mostra as UFs VARRIDAS — e cobertura, e a informacao certa
   // mesmo quando alguma delas nao trouxe nada hoje.
-  var ufs = m.ufs || [];
   document.getElementById("listaUf").textContent = ufs.join(" ");
 
   // Ja os CHIPS so listam as UFs que tem edital hoje, pelo mesmo motivo das
   // categorias logo abaixo: em 17/09/2026 SC ficou sem nenhum, e o chip
   // continuava na tela abrindo "Nenhum edital com esses filtros".
   var ufsComEdital = {};
-  D.forEach(function(r){ ufsComEdital[r[1]] = 1; });
+  doTopico.forEach(function(r){ ufsComEdital[r[1]] = 1; });
   multi("uf", ufs.filter(function(u){ return ufsComEdital[u]; })
     .map(function(u){ return {l:u, v:u}; }), fUF);
 
@@ -2154,9 +2183,35 @@ function usaDados(j){
   // edital nenhum. Montado antes do fetch, D ainda esta vazio e nao sobra
   // categoria nenhuma.
   var catsUsadas = {};
-  D.forEach(function(r){ nossos(r).forEach(function(it){ catsUsadas[it[0]] = 1; }); });
+  doTopico.forEach(function(r){ nossos(r).forEach(function(it){ catsUsadas[it[0]] = 1; }); });
   multi("cat", Object.keys(CAT).filter(function(k){ return catsUsadas[k]; })
     .map(function(k){ return {l:CAT[k], v:k}; }), fCAT);
+
+  var abertos = function(t){ return D.filter(function(r){ return topicoDe(r)===t && !encerrado(r[4]); }).length; };
+  document.getElementById("tnPrincipal").textContent = abertos("");
+  document.getElementById("tnBatedeira").textContent = abertos("batedeira");
+  document.getElementById("tUfsPrincipal").textContent = (META.ufs || []).join(" ");
+  document.getElementById("tUfsBatedeira").textContent = (META.ufsBatedeira || []).join(" ");
+  document.getElementById("tPrincipal").setAttribute("aria-selected", fTOP==="" ? "true" : "false");
+  document.getElementById("tBatedeira").setAttribute("aria-selected", fTOP==="batedeira" ? "true" : "false");
+  document.getElementById("notaTopico").hidden = fTOP!=="batedeira";
+  var ub = META.ufsBatedeira || [];
+  if(ub.length) document.getElementById("nUfsBatedeira").textContent = ub.length > 1 ? ub.slice(0, -1).join(", ") + " e " + ub[ub.length - 1] : ub[0];
+}
+// Trocar de aba limpa estado e categoria, que sao de cada topico, e volta a
+// agenda para o mes do proximo edital da aba
+document.querySelector(".topicos").addEventListener("click", function(ev){
+  var b = ev.target.closest("button[data-top]"); if(!b || b.dataset.top===fTOP) return;
+  fTOP = b.dataset.top; fUF.length = 0; fCAT.length = 0; agMes = null;
+  montaFiltros(); render();
+});
+
+function usaDados(j){
+  D = j.editais || [];
+  var m = j.meta || {};
+  META = m;
+  var ufs = m.ufs || [];
+  montaFiltros();
 
   if(m.varredura){
     var p = m.varredura.split("-");

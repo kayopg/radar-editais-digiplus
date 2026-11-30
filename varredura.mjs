@@ -11,7 +11,7 @@ import { analisaExigencias } from './exigencias.mjs';
 import { devedorDe } from './devedores.mjs';
 import { linkDoPortal, ehComprasGov, montaLinkComprasGov } from './participar.mjs';
 import { portalOk, plataformaDoEdital, linkDaCasa } from './plataforma.mjs';
-import { criaVetoItem, criaPosicaoDoTermo, OBJ_CONDICIONAL, instalavel, amassadeiraRapida, chaleiraDeFogao, lavaLoucas, criaCotaNaUf, MO_NA_FRENTE } from './veto-item.mjs';
+import { criaVetoItem, criaPosicaoDoTermo, OBJ_CONDICIONAL, instalavel, amassadeiraRapida, chaleiraDeFogao, lavaLoucas, criaCotaNaUf, MO_NA_FRENTE, batedeiraPlanetariaIndustrial } from './veto-item.mjs';
 import { limpaTextoPncp } from './texto-pncp.mjs';
 import { escolheEdital, daListaDoPncp, medidaPeloPncp } from './versao-do-edital.mjs';
 
@@ -64,6 +64,22 @@ const TERMOS = ["eletrodomesticos","eletroportateis","refrigerador","geladeira",
 // estados que cotamos", "pode retirar goias tambem" e "distrito federal sai tambem").
 // MG saiu em 19/11/2026 (usuario: "pode retirar MG").
 const UFS = ["PR","RS","SP","SC"];
+// OS ESTADOS QUE SAIRAM, so para a BATEDEIRA PLANETARIA INDUSTRIAL, num topico
+// separado da lista (usuario, 30/11/2026: "Lembra aqueles estados que antes a
+// gente cotava e agora nao mais? entao, coloque eles de volta, porem APENAS
+// batedeiras planetarias industriais, APENAS esse produto" e "crie um topico
+// separado para buscar apenas por essas batedeiras"). Busca propria, com os termos
+// de TERMOS_BATEDEIRA; do edital so entra a batedeira (batedeiraPlanetariaIndustrial,
+// no veto-item.mjs), e ele vai para a lista marcado com o topico "batedeira"
+// (coluna 24 do docs/dados.json), que o site mostra numa aba a parte. O
+// veta-pelo-descritivo.mjs e o publicar.mjs leem esta lista daqui.
+const UFS_BATEDEIRA = ["MG","MS","GO","DF","MT"];
+// O objeto do edital que traz batedeira: o nome dela, a cozinha e a panificacao
+// (a busca do PNCP le o objeto, nao os itens)
+const TERMOS_BATEDEIRA = ["batedeira","batedeira planetaria","batedeira industrial","planetaria",
+  "eletrodomesticos","eletroportateis","equipamentos de cozinha","cozinha industrial","equipamentos para cozinha",
+  "utensilios de cozinha","panificacao","padaria","confeitaria","amassadeira","liquidificador industrial",
+  "forno industrial","fogao industrial"];
 
 const CAT = [
   // O balcao saiu em 24/09/2026, a pedido do usuario: nem o refrigerado nem o
@@ -1242,6 +1258,9 @@ let errBusca = 0;
 const TAM_PAGINA = 500;
 const jobs = [];
 for (const t of TERMOS) for (const u of UFS) jobs.push([t, u, 1]);
+// e a busca das batedeiras, nos estados de UFS_BATEDEIRA (30/11/2026)
+const consultasBatedeira = TERMOS_BATEDEIRA.length * UFS_BATEDEIRA.length;
+for (const t of TERMOS_BATEDEIRA) for (const u of UFS_BATEDEIRA) jobs.push([t, u, 1]);
 
 process.stderr.write(`Buscas: ${jobs.length} consultas\n`);
 const buscaUrl = ([t, u, p]) => `https://pncp.gov.br/api/search/?q=${encodeURIComponent(t)}&tipos_documento=edital&ordenacao=-data&pagina=${p}&tam_pagina=${TAM_PAGINA}&status=recebendo_proposta&ufs=${u}`;
@@ -1452,6 +1471,9 @@ for (const o of cands) {
 
   const interesse = [];
   let servico = false;
+  // nos estados de UFS_BATEDEIRA so a batedeira planetaria industrial existe: o
+  // resto do edital nem e olhado, nem o servico (30/11/2026)
+  const soBatedeira = UFS_BATEDEIRA.includes(o.uf);
   for (const it of (o.__it || [])) {
     // O texto LIMPO do HTML, como o que vai para a lista: o PNCP devolve
     // "PURIFICADOR DE &Aacute;GUA" e "<p><strong>", e o cru nao casava com
@@ -1460,6 +1482,7 @@ for (const o of cands) {
     const d = norm(limpaTextoPncp(it.d));
     const cat = classifica(d);
     if (!cat || posicaoDoTermo(d).i > TERMO_LONGE) continue;
+    if (soBatedeira && !batedeiraPlanetariaIndustrial(d, '', posicaoDoTermo, { semDescritivo: true, valor: +it.v || 0 })) continue;
     // O buffet de COMIDA ("Buffet Buffet", servico de Arapongas/PR a R$ 128,21
     // x 1.920; "prestacao de servico de buffet completo") nao e servico sobre o
     // movel que a Digiplus vende: o item sai sozinho, sem marcar o edital
@@ -1506,7 +1529,7 @@ for (const o of cands) {
     if (cat === 'LV' && lavaLoucas(d)) continue;
     if (cat === 'OT' && VETO_OT_HALOGENO.some(v => d.includes(v))) continue;
     if (cat === 'OT' && VETO_OT_ANIMAIS.some(v => d.includes(v))) continue;
-    if (!cotaNaUf(o.uf, d, '', true)) continue;
+    if (!soBatedeira && !cotaNaUf(o.uf, d, '', true)) continue;
     if (cat === 'PR' && amassadeiraRapida(d)) continue;
     if (cat === 'PR' && chaleiraDeFogao(d)) continue;
     if (!itemVivo(it.sit)) { vCancel++; continue; }
@@ -1546,6 +1569,8 @@ for (const o of cands) {
     // para montar o link do Compras.gov.br quando o PNCP nao traz (participar.mjs)
     uasg: String(o.unidade_codigo || ''), modId: Number(o.modalidade_licitacao_id) || 0,
     path: `${o.orgao_cnpj}/${o.ano}/${o.numero_sequencial}`, it: keep,
+    // o topico separado das batedeiras (30/11/2026); vazio e a lista principal
+    topico: soBatedeira ? 'batedeira' : null,
   });
   st.ok++;
 }
@@ -1838,7 +1863,7 @@ for (const e of fin) st.porUf[e.uf] = (st.porUf[e.uf] || 0) + 1;
 // Data em America/Sao_Paulo, nao em UTC: rodando de noite no Brasil o toISOString
 // ja virou o dia e a varredura saia carimbada com a data de amanha.
 const hojeISO = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
-const resumo = { consultas: jobs.length, errBusca, unicos: res.size, vMod, porModalidade, vOrgao, vDevedor, porDevedor, vCient, vCancel, vPiso, vObj, vData, candidatos: cands.length, errItens, ...st };
+const resumo = { consultas: jobs.length, consultasBatedeira, errBusca, unicos: res.size, vMod, porModalidade, vOrgao, vDevedor, porDevedor, vCient, vCancel, vPiso, vObj, vData, candidatos: cands.length, errItens, ...st };
 const bruta = { st: resumo, editais: fin };
 
 // A saida bruta nao vai para o git (uns 320 KB por dia). O que o site consome

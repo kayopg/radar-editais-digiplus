@@ -168,6 +168,11 @@ export function ehIndustrial(linha, rot, desc = '') {
     if (/comercial|convec|turbo|lastro|esteiras|combinado|cavalete/.test(tudo.slice(0, 400))) return true;
     for (const m of tudo.matchAll(/(?<![\d,.])(\d{2,3})(?:[.,]\d+)?\s*(?:litros|lts?|l)(?![a-z])/g)) if (+m[1] >= 90) return true;
   }
+  // A batedeira pelo tamanho da bacia: a domestica vai ate uns 7 litros; de 10
+  // para cima e a industrial ("BATEDEIRA PLANETARIA 20 LITROS", 30/11/2026)
+  if (linha === 'batedeira') {
+    for (const m of tudo.matchAll(/(?<![\d,.])(\d{1,3})(?:[.,]\d+)?\s*(?:litros|lts?|l)(?![a-z])(?![^.;]{0,25}(?:\bdia\b|\bhora\b|\/\s*h\b))/g)) if (+m[1] >= 10) return true;
+  }
   if (linha === 'bebedouro') {
     const tudo = rot + ' ' + desc;
     if (/de pressao|garrafao|galao|de mesa/.test(frente)) return false;
@@ -194,7 +199,29 @@ export function criaCotaNaUf(posicaoDoTermo, tabela = LINHAS_DA_UF) {
   };
 }
 
-export const OBJ_CONDICIONAL = /caso seja aplicavel|quando aplicavel|se aplicavel|quando couber|(?:quando|se|caso) necessari/;
+// A BATEDEIRA PLANETARIA INDUSTRIAL, o unico produto que se cota nos estados que
+// sairam do radar (MG, MS, GO, DF e MT; UFS_BATEDEIRA, no varredura.mjs),
+// num topico separado da lista (usuario, 30/11/2026: "coloque eles de volta,
+// porem APENAS batedeiras planetarias industriais, APENAS esse produto" e "crie
+// um topico separado para buscar apenas por essas batedeiras"). Recebe o texto
+// normalizado (minusculas, sem acento).
+//   - Na varredura, sem o descritivo: o rotulo do PNCP abre com batedeira e diz
+//     planetaria, industrial, profissional ou a capacidade de 10 litros para cima,
+//     ou o preco e de aparelho industrial (R$ 1.500 ou mais); o que se diz
+//     domestico fica de fora. Quem decide e o veto, com o descritivo.
+//   - No veta-pelo-descritivo.mjs, com o descritivo: industrial pela mesma regra
+//     dos outros estados (ehIndustrial: a palavra, "profissional", "tipo:
+//     industrial", 10 litros ou mais) e planetaria pelo nome ou pelos batedores
+//     dela (globo, gancho, leque, raquete).
+export function batedeiraPlanetariaIndustrial(rot, desc, posicaoDoTermo, { semDescritivo = false, valor = 0 } = {}) {
+  const linha = linhaDoProduto(rot, posicaoDoTermo) || (desc ? linhaDoProduto(desc, posicaoDoTermo) : null);
+  if (linha !== 'batedeira') return false;
+  if (/domestic/.test(rot) && !/industria/.test(rot)) return false;
+  if (semDescritivo || !desc) return /planetari|industria|profissional/.test(rot) || ehIndustrial('batedeira', rot, '') || +valor >= 1500;
+  return ehIndustrial('batedeira', rot, desc) && /planetari|\bglobo\b|gancho|leque|raquete/.test(rot + ' ' + desc);
+}
+
+export const OBJ_CONDICIONAL =/caso seja aplicavel|quando aplicavel|se aplicavel|quando couber|(?:quando|se|caso) necessari/;
 // O climatizador evaporativo industrial DE PAREDE pede a abertura na alvenaria
 // ("ABERTURA MINIMA DE PAREDE (MM) A: 1390 X L: 2780", Assis Chateaubriand/PR,
 // 30/09/2026): e aparelho que se instala, como o split. O portatil nao.

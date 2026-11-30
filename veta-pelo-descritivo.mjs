@@ -20,7 +20,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { criaVetoItem, criaPosicaoDoTermo, OBJ_CONDICIONAL, instalavel, amassadeiraRapida, chaleiraDeFogao, lavaLoucas, criaCotaNaUf, MO_NA_FRENTE } from './veto-item.mjs';
+import { criaVetoItem, criaPosicaoDoTermo, OBJ_CONDICIONAL, instalavel, amassadeiraRapida, chaleiraDeFogao, lavaLoucas, criaCotaNaUf, MO_NA_FRENTE, batedeiraPlanetariaIndustrial } from './veto-item.mjs';
 import { limpaTextoPncp } from './texto-pncp.mjs';
 import { marcaCotas } from './cota.mjs';
 import { vendaPorLote, totaisPorLote, lotesPelosTotais, lotesPelaTabelaDeGrupo, lotesPeloRotulo, lotesPelaColunaDoLote, lotesPelaLinhaComLote, lotesPorFaixa, lotesPorSecao,
@@ -207,6 +207,10 @@ const ITEM_DE_INSTALACAO = /^(?:\d{3,7}\s*-\s*)?(?:servicos? de |mao de obra (?:
 // As UFs atendidas, do varredura.mjs: o edital de UF que saiu (MT, em 05/10/2026)
 // sai tambem da lista ja publicada, sem esperar a proxima varredura.
 const UFS_ATENDIDAS = new Set(JSON.parse((fonte.match(/const UFS = (\[[^\]]*\])/) || [, '[]'])[1]));
+// e os estados do topico das batedeiras planetarias industriais (30/11/2026): o
+// edital deles fica quando e desse topico, e dele so fica a batedeira
+const UFS_BATEDEIRA = new Set(JSON.parse((fonte.match(/const UFS_BATEDEIRA = (\[[^\]]*\])/) || [, '[]'])[1]));
+const doTopicoBatedeira = e => e[C.topico !== undefined ? C.topico : 24] === 'batedeira' && UFS_BATEDEIRA.has(e[C.uf]);
 // E o orgao vetado (militar e policia), tambem do varredura.mjs: as unidades de
 // policia e bombeiros da Secretaria da Seguranca Publica de SP entraram em
 // 06/10/2026 com nomes abreviados que o veto ainda nao pegava
@@ -400,7 +404,7 @@ for (const e of dados.editais) {
     const l = devolveAcentos(it[3], x && x[6]);
     if (l !== it[3]) { it[3] = l; limpos++; }
   }
-  if (UFS_ATENDIDAS.size && !UFS_ATENDIDAS.has(e[C.uf])) {
+  if (UFS_ATENDIDAS.size && !UFS_ATENDIDAS.has(e[C.uf]) && !doTopicoBatedeira(e)) {
     editaisFora++;
     console.log(`  sai o edital ${nome}: ${e[C.uf]} nao e mais atendida`);
     continue;
@@ -567,7 +571,9 @@ for (const e of dados.editais) {
       || (it[0] === 'CL' && /fancolete|fan[ -]?coil/.test(d) && !/split|hi[ -]?wall/.test(d) && 'fancolete')
       || (it[0] === 'CL' && /^[^a-z]*umidificador/.test(norm(it[3])) && /oxigenio|gasoterapia/.test(objN)
         && !/ambiente|umidificador de ar(?![a-z])/.test(d + ' ' + norm(it[3])) && 'umidificador do oxigenio medicinal')
-      || (!cotaNaUf(e[C.uf], norm(it[3]), d) && 'linha que nao se cota em ' + e[C.uf])
+      || (doTopicoBatedeira(e)
+        ? (!batedeiraPlanetariaIndustrial(norm(it[3]), d, termoMaisCedo) && 'nao e batedeira planetaria industrial (' + e[C.uf] + ' so cota essa)')
+        : (!cotaNaUf(e[C.uf], norm(it[3]), d) && 'linha que nao se cota em ' + e[C.uf]))
       || (ABRE_FORA_DO_RADAR.exec(d) || [])[1]));
     if (!termo) return true;
     tirados++;

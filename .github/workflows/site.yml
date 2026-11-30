@@ -56,7 +56,7 @@ jobs:
     timeout-minutes: 120
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -160,5 +160,19 @@ jobs:
         with:
           path: _site
 
+      # O deploy falha as vezes sem motivo nosso: o pacote acabou de subir e o
+      # GitHub responde "No artifacts named github-pages were found ... Please
+      # re-run the deployment at a later time" (26/11 a 30/11/2026, quase metade
+      # das publicacoes; o site ficava na versao anterior ate a proxima). Uma
+      # segunda tentativa, um minuto depois, com o mesmo pacote.
       - id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Esperar antes de publicar de novo
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4

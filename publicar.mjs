@@ -20,7 +20,10 @@ const { st, editais } = JSON.parse(fs.readFileSync(entrada, 'utf8'));
 // propósito: era esse o antigo pé na jaca de a lista viver só no HTML.
 // (Desde 19/11/2026 vem do varredura.mjs, a mesma que o veta-pelo-descritivo.mjs lê: a cópia
 // daqui ficou com MS, GO e DF depois de 30/10, e o cabeçalho continuava mostrando os três.)
-const UFS = JSON.parse(fs.readFileSync(path.join(DIR, 'varredura.mjs'), 'utf8').match(/const UFS = (\[[^\]]*\])/)[1]);
+const fonteVarredura = fs.readFileSync(path.join(DIR, 'varredura.mjs'), 'utf8');
+const UFS = JSON.parse(fonteVarredura.match(/const UFS = (\[[^\]]*\])/)[1]);
+// e os estados do topico das batedeiras planetarias industriais (30/11/2026)
+const UFS_BATEDEIRA = JSON.parse((fonteVarredura.match(/const UFS_BATEDEIRA = (\[[^\]]*\])/) || [, '[]'])[1]);
 
 // Colunas 0-8 sao as antigas; 9 em diante vieram com o resumo em PDF (31/08/2026).
 // Acrescente sempre no fim: a pagina le por indice.
@@ -40,7 +43,10 @@ const linhas = editais.map(e => [e.mun, e.uf, e.org, e.ed, e.fecha, e.qtd, e.val
   '',
   // 23: [data anterior, dia em que mudou] quando a data de encerramento mudou
   // depois que o Radar viu o edital (datas-alteradas.mjs, 09/10/2026)
-  '']);
+  '',
+  // 24: o topico, quando o edital nao e da lista principal: "batedeira" para a
+  // batedeira planetaria industrial dos estados de UFS_BATEDEIRA (30/11/2026)
+  e.topico || '']);
 
 const saida = {
   meta: {
@@ -48,13 +54,15 @@ const saida = {
     varredura: new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }),
     gerado: new Date().toISOString(),
     ufs: UFS,
+    ufsBatedeira: UFS_BATEDEIRA,
     // Derivado, nao fixo: ficou 32 no arquivo depois que a lista virou 38 termos
     // em 01/09/2026, e a pagina passou a anunciar menos busca do que faz.
     // consultas = termos x UFs, entao o caminho de volta e este. Era dividido
     // tambem por 2 enquanto a busca lia duas paginas por termo; desde 08/09/2026
     // e uma consulta so, com tam_pagina grande, e o /2 passou a mostrar metade
     // dos termos na pagina.
-    termos: st.consultas ? Math.round(st.consultas / UFS.length) : 0,
+    // (so as da lista principal: a busca das batedeiras tem termos e estados proprios)
+    termos: st.consultas ? Math.round((st.consultas - (st.consultasBatedeira || 0)) / UFS.length) : 0,
     candidatos: st.unicos ?? 0,
     editais: linhas.length,
     porUf: st.porUf ?? {},
@@ -68,7 +76,7 @@ const saida = {
             'valorEstimado', 'path', 'itens', 'objeto', 'unidade', 'modalidade',
             'publicacao', 'arquivoSeq', 'arquivoExtensao',
             'aberturaPropostas', 'esfera', 'situacao', 'portal', 'naoAvaliado', 'linkPortal', 'linkMontado', 'comoParticipar',
-            'dataAlterada'],
+            'dataAlterada', 'topico'],
   colunasItem: ['categoria', 'quantidade', 'valorUnitario', 'descricao',
                 'unidadeMedida', 'numeroItem', 'beneficio', 'cota'],
   editais: linhas,

@@ -26,6 +26,19 @@ cortados em SP e MG: "cotar tudo em todos". A instalação continua só em RS e 
 (`UF_INSTALA`): nos outros estados sai o aparelho que o edital manda entregar
 instalado.
 
+**Batedeiras planetárias industriais em MG, MS, GO, DF e MT** (desde 30/11/2026; usuário:
+"coloque eles de volta, porem APENAS batedeiras planetarias industriais, APENAS esse produto" e
+"crie um topico separado para buscar apenas por essas batedeiras"). Os estados que saíram voltam
+só para esse produto, numa busca à parte (`UFS_BATEDEIRA` e `TERMOS_BATEDEIRA` no `varredura.mjs`:
+o nome da batedeira, cozinha e panificação). Do edital só entra a batedeira planetária industrial
+(`batedeiraPlanetariaIndustrial`, no `veto-item.mjs`): na varredura, pelo rótulo (planetária,
+industrial, profissional, 10 litros ou mais) ou pelo preço de R$ 1.500 para cima, e no
+`veta-pelo-descritivo.mjs`, com o descritivo, industrial pela mesma regra dos outros estados (a
+palavra, "profissional", "tipo: industrial", bacia de 10 litros ou mais) e planetária pelo nome ou
+pelos batedores (globo, gancho, leque). O edital vai para o `docs/dados.json` com o tópico
+`batedeira` na coluna 24, e o site o mostra numa aba própria ("Batedeiras planetárias
+industriais"), com os seus filtros, números do topo e agenda; a lista principal não muda.
+
 De 05/10 a 20/10/2026 cada estado teve as suas linhas de produto. A tabela continua no
 `veto-item.mjs` (`LINHAS_DE_05_10`), testada, para o caso de alguma UF voltar a ter
 restrição — basta pôr a UF em `LINHAS_DA_UF`, que hoje só tem MT, vazia:
