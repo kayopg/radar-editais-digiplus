@@ -420,6 +420,14 @@ const servicoEm = (lista, d, uf) => lista.some(v => d.includes(v) && !(UF_INSTAL
 // "servicos de instalacao" e "mao de obra de instalacao" ainda sao so instalar.
 const NAO_SO_INSTALA = SERV_ITEM.filter(v => !SERV_INSTALA.includes(v) && v !== "servicos de" && v !== "mao de obra");
 const soInstala = (d, uf) => UF_INSTALA.has(uf) && SERV_INSTALA.some(v => d.includes(v)) && !NAO_SO_INSTALA.some(v => d.includes(v));
+// 5.1b' — e a INSTALACAO DO AR-CONDICIONADO em item separado, no RS e em SC,
+// entra na lista como item (usuario, 30/11/2026, Nova Roma do Sul/RS, edital
+// 22: "voce nao colocou a instalacao do ar condicionado, que vinha separado, e
+// como e de RS, entao cotamos"). Antes o item saia e o edital ficava so pelos
+// aparelhos. So a do ar-condicionado: montagem de movel e instalacao de outra
+// coisa continuam fora.
+const INSTALACAO_DE_AR = /\binstalac(?:ao|oes)\b[^;]{0,80}?(?:ar[ -]?condicionad|condicionador(?:es)? de ar|\bsplit\b)/;
+const instalacaoQueCotamos = (d, cat) => cat === 'CL' && INSTALACAO_DE_AR.test(d) && !/desinstalac/.test(d);
 // 5.1c — no item de MATERIAL a palavra solta nao e servico (18/09/2026). A
 // auditoria do dia, com todos os itens dos 2.539 candidatos, achou 46 editais
 // derrubados inteiros por "de facil higienizacao" e "removivel para
@@ -1458,7 +1466,10 @@ for (const o of cands) {
     // inteiro como de servico (14/10/2026, quando o buffet entrou com qualquer
     // nome).
     if (posicaoDoTermo(d).t === 'buffet' && (it.m !== 'M' || temVeto(d, cat))) continue;
-    if (it.m !== 'M') { if (soInstala(d, o.uf)) continue; servico = true; break; }
+    if (it.m !== 'M') {
+      if (soInstala(d, o.uf)) { if (instalacaoQueCotamos(d, cat)) interesse.push([cat, it, d]); continue; }
+      servico = true; break;
+    }
     // o servico cadastrado como material abre a descricao: "Instalacao Split
     // 9.000 12.000 BTUs", "Reposicao de gas para Split", "Higienizacao Split"
     // (Cachoeira do Sul/RS), "SERVICO MANUTENCAO: calibracao das balancas"
@@ -1472,7 +1483,10 @@ for (const o of cands) {
     const dAberto = d.replace(/^[^a-z]*(?:(?:lote|item|grupo)\s*)?(?:\d+\s*[-–:]\s*)?/, '');
     const serv = SERVICO_NA_FRENTE.exec(dAberto);
     if (serv && serv.index === 0 && !SO_DIZ_A_MONTAGEM.test(dAberto)) {
-      if (UF_INSTALA.has(o.uf) && /instalacao|montagem/.test(serv[0]) && !/desinstalacao/.test(serv[0])) continue;
+      if (UF_INSTALA.has(o.uf) && /instalacao|montagem/.test(serv[0]) && !/desinstalacao/.test(serv[0])) {
+        if (instalacaoQueCotamos(d, cat)) interesse.push([cat, it, d]);
+        continue;
+      }
       servico = true; break;
     }
     if (SERVICO_NO_MATERIAL.test(d)) { servico = true; break; }

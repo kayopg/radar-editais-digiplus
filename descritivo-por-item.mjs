@@ -3704,12 +3704,25 @@ const ESPECIFICACOES = /^[^]{0,250}?Especifica[çc][õo]es(?:\s+(?:T[ée]cnicas|
 // maiusculas da parte seguinte do termo ("...Lei Complementar nº 123/2006.
 // REQUISITOS GERAIS APLICÁVEIS A TODOS OS ITENS Independentemente...", Tambaú/SP)
 const TITULO_DEPOIS_DO_BLOCO = /(?<=[.;])\s+[A-ZÀ-Ú]{4,}(?:\s+(?:[A-ZÀ-Ú]{1,}|\d{1,2}\.?)){2,}\s+(?=[A-ZÀ-Ú][a-zà-ú])/;
-const QUANTIDADE_DO_BLOCO = /\s*Quantidade(?::|\s+de)\s+\d[\d.]*\s+unidades?\b/i;
+// (e com o numero por extenso e "equipamentos": "Quantidade: 2 (dois)
+// equipamentos.", Nova Roma do Sul/RS, edital 22)
+const QUANTIDADE_DO_BLOCO = /\s*Quantidade(?::|\s+de)\s+\d[\d.]*(?:\s*\([a-zà-ú\s-]{2,30}\))?\s+(?:unidades?|equipamentos?|aparelhos?)\b/i;
+// O bloco aberto por "ITEM 01 –" (a palavra em maiusculas) que fecha na frase da
+// quantidade vale sem o "Especificações Técnicas:": "ITEM 01 – APARELHO DE
+// AR-CONDICIONADO SPLIT 9.000 BTUS Condicionador de ar tipo Split com
+// capacidade de 9.000 BTUs, tecnologia inverter, ciclo quente e frio... Quantidade:
+// 2 (dois) equipamentos." (Nova Roma do Sul/RS, edital 22, 30/11/2026; usuario:
+// "os itens ficaram com descritivos faltando")
+const CABECA_ITEM_MAIUSCULA = /^\s*ITEM\s/;
 function blocosComEspecificacao(plano) {
   const cabecas = [];
   for (const m of plano.matchAll(CABECA_DE_BLOCO)) {
     const de = m.index + m[0].length;
-    if (ESPECIFICACOES.test(plano.slice(de, de + 600))) cabecas.push({ n: +m[1], ini: m.index, de });
+    const comQuantidade = () => {
+      const t = plano.slice(de, de + 3000), prox = /\sITEM\s+\d{1,3}\s*[–—-]\s/.exec(t);
+      return QUANTIDADE_DO_BLOCO.test(prox ? t.slice(0, prox.index) : t);
+    };
+    if (ESPECIFICACOES.test(plano.slice(de, de + 600)) || (CABECA_ITEM_MAIUSCULA.test(m[0]) && comQuantidade())) cabecas.push({ n: +m[1], ini: m.index, de });
   }
   const seqs = [];
   for (const c of cabecas) {

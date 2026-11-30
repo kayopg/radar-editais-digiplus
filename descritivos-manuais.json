@@ -4851,5 +4851,35 @@
         "texto": "MESA AUXILIAR PARA BALANÇA INFANTIL (MESA AUXILIAR EM AÇO INOX PARA BALANÇA INFANTIL COM ESTRUTURA EM TUBOS REDONDOS, DOIS TAMPOS E COM PONTEIRAS DE BORRACHA (SEM RODÍZIOS). MEDIDAS APROXIMADAS: 80 X 55 X 55CM (A X L X P))"
       }
     }
+  },
+  "91110296000159/2026/202": {
+    "edital": "Nova Roma do Sul/RS, Pregão Eletrônico 22/2026",
+    "conferido": "2026-11-30",
+    "itens": {
+      "7": {
+        "qtd": 40,
+        "valor": 120,
+        "fonte": "Termo de referência, item 5 (Tubulação adicional), linha 04 (o recorte levava a frase da planta da edificação); 30/11/2026",
+        "texto": "04 Tubo em cobre flexível DN 5/8”, com isolamento térmico em espuma elastomérica, indicado para instalação em ramal de alimentação de sistemas de ar-condicionado tipo Split com condensadora individual, resistente à corrosão, adequado para condução de fluido refrigerante, atendendo às normas técnicas vigentes. Limite de 40 metros."
+      },
+      "8": {
+        "qtd": 2,
+        "valor": 550,
+        "fonte": "Termo de referência, item 4 (Instalação): o edital não descreve a instalação item a item, e o texto do item 4 vale para as três; 30/11/2026",
+        "texto": "Instalação do aparelho de ar-condicionado Split 9.000 BTUs (item 01). A instalação deverá compreender todos os materiais, acessórios e serviços necessários ao adequado funcionamento, inclusive tubulação com extensão de até 3 (três) metros por equipamento, suportes, drenos, cabos, conexões e demais componentes necessários. A contratada deverá realizar os testes necessários após a instalação, deixando os equipamentos em perfeitas condições de funcionamento."
+      },
+      "9": {
+        "qtd": 9,
+        "valor": 550,
+        "fonte": "Termo de referência, item 4 (Instalação): o edital não descreve a instalação item a item, e o texto do item 4 vale para as três; 30/11/2026",
+        "texto": "Instalação do aparelho de ar-condicionado Split 12.000 BTUs (item 02). A instalação deverá compreender todos os materiais, acessórios e serviços necessários ao adequado funcionamento, inclusive tubulação com extensão de até 3 (três) metros por equipamento, suportes, drenos, cabos, conexões e demais componentes necessários. A contratada deverá realizar os testes necessários após a instalação, deixando os equipamentos em perfeitas condições de funcionamento."
+      },
+      "10": {
+        "qtd": 3,
+        "valor": 677,
+        "fonte": "Termo de referência, item 4 (Instalação): o edital não descreve a instalação item a item, e o texto do item 4 vale para as três; 30/11/2026",
+        "texto": "Instalação do aparelho de ar-condicionado Split 24.000 BTUs (item 03). A instalação deverá compreender todos os materiais, acessórios e serviços necessários ao adequado funcionamento, inclusive tubulação com extensão de até 3 (três) metros por equipamento, suportes, drenos, cabos, conexões e demais componentes necessários. A contratada deverá realizar os testes necessários após a instalação, deixando os equipamentos em perfeitas condições de funcionamento."
+      }
+    }
   }
 }
