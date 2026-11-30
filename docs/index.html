@@ -249,6 +249,7 @@ tr.lotecab td{padding:12px 8px 5px;font-size:11px;font-weight:800;letter-spacing
    texto do PNCP com o seguinte aviso destacado") */
 .idesc.pncp{border-color:var(--warn);background:var(--warn-soft)}
 .irotulo.ipncp{color:var(--warn);font-size:11px;letter-spacing:.02em;text-transform:none}
+.igar{display:block;width:fit-content;max-width:100%;margin:0 0 6px;padding:3px 9px;border-radius:7px;background:var(--hot-soft);color:var(--hot);font-size:11.5px;font-weight:800;line-height:1.4}
 .links{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
 .btn{font-size:12.5px;font-weight:700;text-decoration:none;padding:8px 15px;border-radius:10px;background:var(--btn);color:#fff;border:1.5px solid var(--btn);transition:transform .15s,box-shadow .15s,background .15s}
 .btn:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(31,95,191,.3)}
@@ -768,6 +769,45 @@ document.addEventListener("click", function(ev){
 });
 
 var AVISO_PNCP = "Texto do PNCP, conferir no arquivo do Termo de Referência";
+// GARANTIA ACIMA DE 12 MESES no descritivo do item, com aviso ao lado no card e
+// no resumo (usuário, 30/11/2026: "quando o item pedir garantia de mais de 12
+// meses, coloque um aviso ao lado do descritivo"). Duas formas: "Garantia mínima
+// de 24 (vinte e quatro) meses", "Garantia: 2 anos", "Garantia Específica do
+// Compressor (Motor Inverter): Mínimo de 10 anos" e "03 ANOS DE GARANTIA". Vale
+// o maior prazo do texto, e o aviso mostra a frase da garantia inteira ("Garantia
+// de no mínimo 10 anos no compressor e 2 anos no produto").
+var EXTENSO_NUM = { um:1, uma:1, dois:2, duas:2, "tres":3, "três":3, quatro:4, cinco:5, seis:6, sete:7, oito:8, nove:9, dez:10, doze:12, dezoito:18, "vinte e quatro":24, "trinta e seis":36, "quarenta e oito":48, sessenta:60 };
+var G_NUM = "(\\d{1,3}|um|uma|dois|duas|tr[eê]s|quatro|cinco|seis|sete|oito|nove|dez|doze|dezoito|vinte e quatro|trinta e seis|quarenta e oito|sessenta)";
+var G_FIM = "(?:\\s*\\([^)]{1,30}\\))?\\s*(m[eê]s(?:es)?|anos?)(?![A-Za-zÀ-ú])";
+var GARANTIA_ANTES = new RegExp("garantia[^.;]{0,70}?(?:[^\\dA-Za-zÀ-ú.,])" + G_NUM + G_FIM, "gi");
+var GARANTIA_DEPOIS = new RegExp("(?:^|[^\\dA-Za-zÀ-ú.,])" + G_NUM + G_FIM + "\\s+de\\s+garantia", "gi");
+function garantiaLonga(texto){
+  var t = umaLinha(texto), melhor = null;
+  [GARANTIA_ANTES, GARANTIA_DEPOIS].forEach(function(re, qual){
+    re.lastIndex = 0;
+    for(var m; (m = re.exec(t)); ){
+      var w = m[1].toLowerCase(), n = /^\d/.test(w) ? +w : (EXTENSO_NUM[w] || 0);
+      var meses = /^ano/i.test(m[2]) ? n * 12 : n;
+      if(meses <= 12 || meses > 240 || (melhor && meses <= melhor.meses)) continue;
+      // a frase inteira: de onde a clausula comeca (na forma "N anos de
+      // garantia", o que vem antes diz de que e) ate o ponto ou ponto e virgula
+      var ini = m.index, fim = m.index + m[0].length;
+      if(qual === 1){ var antes = t.slice(Math.max(0, ini - 60), ini), j = Math.max(antes.lastIndexOf(";"), antes.lastIndexOf(". "), antes.lastIndexOf(","), antes.lastIndexOf(":"));
+        if(j >= 0) ini = ini - antes.length + j + 1;
+        else if(ini <= 60) ini = 0;
+        else { var e0 = antes.indexOf(" ", 20); if(e0 >= 0) ini = ini - antes.length + e0 + 1; } }
+      // (a virgula tambem fecha: "Garantia 3 anos, Ionizador Não, Movimento das
+      // Aletas Sim..." e a lista de caracteristicas, Blumenau/SC, item 23)
+      var resto = t.slice(fim, fim + 100), k = resto.search(/[;,]|\.(?!\d)/);
+      if(k < 0) k = resto.length < 100 ? resto.length : Math.max(0, resto.lastIndexOf(" ", 70));
+      fim += k;
+      melhor = { meses: meses, trecho: t.slice(ini, fim).replace(/^[\s,;:.]+/, "").trim() };
+    }
+  });
+  return melhor;
+}
+function duracaoGarantia(g){ return g.meses % 12 ? g.meses + " meses" : (g.meses / 12) + (g.meses === 12 ? " ano" : " anos"); }
+function avisoGarantia(g){ return "Garantia acima de 12 meses (" + duracaoGarantia(g) + "): " + g.trecho; }
 function abreCard(card){
   card.classList.toggle("open");
   if(!card.classList.contains("open") || card.dataset.desc) return;
@@ -789,7 +829,10 @@ function abreCard(card){
       // (o texto do PNCP vem com o aviso destacado: 27/10/2026, "sempre pegue o
       // descritivo do arquivo de termo de referencia, nunca pegue no site")
       if(o.catalogo) el.classList.add("pncp");
-      el.innerHTML = (o.catalogo ? '<span class="irotulo ipncp">' + AVISO_PNCP + '</span>' : '<span class="irotulo">Descritivo do edital</span>') + '<span class="itexto">' + esc(t) + '</span>'
+      var g = garantiaLonga(t);
+      el.innerHTML = (o.catalogo ? '<span class="irotulo ipncp">' + AVISO_PNCP + '</span>' : '<span class="irotulo">Descritivo do edital</span>')
+        + (g ? '<span class="igar">' + esc(avisoGarantia(g)) + '</span>' : '')
+        + '<span class="itexto">' + esc(t) + '</span>'
         + (t.length > 320 ? '<button type="button" class="imais" onclick="this.parentNode.classList.toggle(\'inteiro\');this.textContent=this.parentNode.classList.contains(\'inteiro\')?\'ver menos\':\'ver completo\'">ver completo</button>' : '');
       if(t.length > 320) el.classList.add("longo");
     });
@@ -1387,14 +1430,19 @@ async function montaResumo(r){
                                   // o texto do PNCP sai com o aviso (27/10/2026), e a linha
                                   // inteira ganha o fundo de aviso quando so tem ele
                                   var p = descricaoDoPortal(t, it[3]);
-                                  return (textoDoPncp(it) ? AVISO_PNCP + ": " : "") + umaLinha(t || it[3])
+                                  // (e a garantia acima de 12 meses na frente, em maiusculas, 30/11/2026)
+                                  var g = garantiaLonga(t || it[3]);
+                                  return (g ? "GARANTIA ACIMA DE 12 MESES (" + duracaoGarantia(g).toUpperCase() + "): " + g.trecho + " — " : "")
+                                    + (textoDoPncp(it) ? AVISO_PNCP + ": " : "") + umaLinha(t || it[3])
                                     + (p ? " — " + AVISO_PNCP + ": " + p : "");
                                 })(descritivoDoItem(r, it)) ];
     }),
     { tam:8, estilo: function(k){
         var it = ordenados[k];
         if(DO_LOTE[it[0]]) return { cor:[0.42,0.42,0.42], fundo:[0.955,0.955,0.955] };
-        return textoDoPncp(it) ? { fundo:[0.988,0.945,0.871] } : null;
+        if(textoDoPncp(it)) return { fundo:[0.988,0.945,0.871] };
+        // (a linha com garantia acima de 12 meses, em vermelho claro)
+        return garantiaLonga(descritivoDoItem(r, it) || it[3]) ? { fundo:[0.992,0.918,0.902] } : null;
       } });
 
   doc.espaco(6);
