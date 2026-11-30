@@ -211,14 +211,28 @@ export function criaCotaNaUf(posicaoDoTermo, tabela = LINHAS_DA_UF) {
 //     domestico fica de fora. Quem decide e o veto, com o descritivo.
 //   - No veta-pelo-descritivo.mjs, com o descritivo: industrial pela mesma regra
 //     dos outros estados (ehIndustrial: a palavra, "profissional", "tipo:
-//     industrial", 10 litros ou mais) e planetaria pelo nome ou pelos batedores
-//     dela (globo, gancho, leque, raquete).
+//     industrial", 10 litros ou mais). A batedeira industrial de cozinha e a
+//     planetaria — "Batedeira Industrial, Material Corpo: Aço, Capacidade: 20 L"
+//     (Goiânia/GO, edital 795) nao diz a palavra —, entao o que sai e a de OUTRO
+//     tipo: a espiral de massa, a de cereal (maquina agricola) e a pele de tambor.
+// A previa de 30/11/2026 nos cinco estados (266 editais) mostrou os casos: a
+// "Batedeira Cereal aplicação: grãos ... potência mínima do trator 75 cv"
+// (Montes Claros/MG, R$ 19.248), a "Pele porosa ... destinada à face batedeira
+// de caixa" (Amambai/MS) e a "semi-industrial" de 5 litros, que nao e industrial
+// (so a de 10 litros para cima conta).
+const BATEDEIRA_DE_OUTRO_TIPO = /cereal|graos|milho|feijao|arroz|trilhadeira|debulh|agricol|trator|cardan|espiral|massa pesada|percussao|tambor|\bpele\b/;
+const SEMI_INDUSTRIAL = /semi[- ]?industria/;
+const maisDe10Litros = t => [...t.matchAll(/(?<![\d,.])(\d{1,3})(?:[.,]\d+)?\s*(?:litros|lts?|l)(?![a-z])/g)].some(m => +m[1] >= 10);
 export function batedeiraPlanetariaIndustrial(rot, desc, posicaoDoTermo, { semDescritivo = false, valor = 0 } = {}) {
-  const linha = linhaDoProduto(rot, posicaoDoTermo) || (desc ? linhaDoProduto(desc, posicaoDoTermo) : null);
-  if (linha !== 'batedeira') return false;
-  if (/domestic/.test(rot) && !/industria/.test(rot)) return false;
+  // a batedeira e o produto, na frente do rotulo (e nao a "face batedeira" da pele)
+  const p = posicaoDoTermo(rot);
+  if (!p || linhaDoProduto(rot, posicaoDoTermo) !== 'batedeira' || p.i > 40) return false;
+  const tudo = rot + ' ' + (desc || '');
+  if (BATEDEIRA_DE_OUTRO_TIPO.test(tudo.slice(0, 400))) return false;
+  if (/domestic/.test(rot) && !/industria/.test(rot.replace(SEMI_INDUSTRIAL, ''))) return false;
+  if (SEMI_INDUSTRIAL.test(tudo) && !maisDe10Litros(tudo)) return false;
   if (semDescritivo || !desc) return /planetari|industria|profissional/.test(rot) || ehIndustrial('batedeira', rot, '') || +valor >= 1500;
-  return ehIndustrial('batedeira', rot, desc) && /planetari|\bglobo\b|gancho|leque|raquete/.test(rot + ' ' + desc);
+  return ehIndustrial('batedeira', rot, desc);
 }
 
 export const OBJ_CONDICIONAL =/caso seja aplicavel|quando aplicavel|se aplicavel|quando couber|(?:quando|se|caso) necessari/;

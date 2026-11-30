@@ -34,8 +34,9 @@ o nome da batedeira, cozinha e panificação). Do edital só entra a batedeira p
 (`batedeiraPlanetariaIndustrial`, no `veto-item.mjs`): na varredura, pelo rótulo (planetária,
 industrial, profissional, 10 litros ou mais) ou pelo preço de R$ 1.500 para cima, e no
 `veta-pelo-descritivo.mjs`, com o descritivo, industrial pela mesma regra dos outros estados (a
-palavra, "profissional", "tipo: industrial", bacia de 10 litros ou mais) e planetária pelo nome ou
-pelos batedores (globo, gancho, leque). O edital vai para o `docs/dados.json` com o tópico
+palavra, "profissional", "tipo: industrial", bacia de 10 litros ou mais; a "semi-industrial" só
+com 10 litros ou mais), e sai a batedeira de outro tipo (espiral de massa, "Batedeira Cereal" agrícola,
+pele de tambor). O edital vai para o `docs/dados.json` com o tópico
 `batedeira` na coluna 24, e o site o mostra numa aba própria ("Batedeiras planetárias
 industriais"), com os seus filtros, números do topo e agenda; a lista principal não muda.
 
