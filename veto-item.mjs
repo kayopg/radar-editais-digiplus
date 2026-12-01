@@ -205,10 +205,10 @@ export function criaCotaNaUf(posicaoDoTermo, tabela = LINHAS_DA_UF) {
 // porem APENAS batedeiras planetarias industriais, APENAS esse produto" e "crie
 // um topico separado para buscar apenas por essas batedeiras"). Recebe o texto
 // normalizado (minusculas, sem acento).
-//   - Na varredura, sem o descritivo: o rotulo do PNCP abre com batedeira e diz
-//     planetaria, industrial, profissional ou a capacidade de 10 litros para cima,
-//     ou o preco e de aparelho industrial (R$ 1.500 ou mais); o que se diz
-//     domestico fica de fora. Quem decide e o veto, com o descritivo.
+//   - Na varredura, sem o descritivo: o rotulo do PNCP abre com batedeira; o que
+//     se diz domestico, a semi-industrial pequena e a de outro tipo ficam de fora
+//     (desde 01/12/2026 sem exigir "planetaria" nem preco: o rotulo "BATEDEIRA"
+//     pode ser a "tipo industrial" do termo). Quem decide e o veto, com o descritivo.
 //   - No veta-pelo-descritivo.mjs, com o descritivo: industrial pela mesma regra
 //     dos outros estados (ehIndustrial: a palavra, "profissional", "tipo:
 //     industrial", 10 litros ou mais). A batedeira industrial de cozinha e a
@@ -223,7 +223,11 @@ export function criaCotaNaUf(posicaoDoTermo, tabela = LINHAS_DA_UF) {
 const BATEDEIRA_DE_OUTRO_TIPO = /cereal|graos|milho|feijao|arroz|trilhadeira|debulh|agricol|trator|cardan|espiral|massa pesada|percussao|tambor|\bpele\b/;
 const SEMI_INDUSTRIAL = /semi[- ]?industria/;
 const maisDe10Litros = t => [...t.matchAll(/(?<![\d,.])(\d{1,3})(?:[.,]\d+)?\s*(?:litros|lts?|l)(?![a-z])/g)].some(m => +m[1] >= 10);
+// ("produto de industria nacional" e a origem, nao o porte)
+const INDUSTRIA_ORIGEM = /(?:de |da )?industria (?:nacional|brasileira)/g;
 export function batedeiraPlanetariaIndustrial(rot, desc, posicaoDoTermo, { semDescritivo = false, valor = 0 } = {}) {
+  rot = String(rot || '').replace(INDUSTRIA_ORIGEM, ' ');
+  desc = desc ? String(desc).replace(INDUSTRIA_ORIGEM, ' ') : desc;
   // a batedeira e o produto, na frente do rotulo (e nao a "face batedeira" da pele)
   const p = posicaoDoTermo(rot);
   if (!p || linhaDoProduto(rot, posicaoDoTermo) !== 'batedeira' || p.i > 40) return false;
@@ -231,8 +235,16 @@ export function batedeiraPlanetariaIndustrial(rot, desc, posicaoDoTermo, { semDe
   if (BATEDEIRA_DE_OUTRO_TIPO.test(tudo.slice(0, 400))) return false;
   if (/domestic/.test(rot) && !/industria/.test(rot.replace(SEMI_INDUSTRIAL, ''))) return false;
   if (SEMI_INDUSTRIAL.test(tudo) && !maisDe10Litros(tudo)) return false;
-  if (semDescritivo || !desc) return /planetari|industria|profissional/.test(rot) || ehIndustrial('batedeira', rot, '') || +valor >= 1500;
-  return ehIndustrial('batedeira', rot, desc);
+  // Sem o descritivo (a varredura), toda batedeira que nao se diz domestica nem
+  // e de outro tipo passa: o PNCP chama muitas vezes so de "BATEDEIRA" a que o
+  // termo descreve como "tipo industrial" (usuario, 01/12/2026: "tambem podem
+  // aparecer como batedeira industrial, ou batedeira tipo industrial"). Quem
+  // decide e o veto, com o texto do edital.
+  if (semDescritivo || !desc) return true;
+  // (e o "industrial" mais adiante no descritivo, junto do uso: "para uso em
+  // cozinha industrial", "do tipo industrial", "aplicação: industrial")
+  return ehIndustrial('batedeira', rot, desc)
+    || /\b(?:uso|tipo|aplicacao|linha|modelo|cozinhas?|padrao)\b[^.;]{0,25}(?<!semi[- ]?)industria/.test(desc);
 }
 
 export const OBJ_CONDICIONAL =/caso seja aplicavel|quando aplicavel|se aplicavel|quando couber|(?:quando|se|caso) necessari/;

@@ -41,6 +41,13 @@ pele de tambor). O edital vai para o `docs/dados.json` com o tópico
 industriais"), com os seus filtros, números do topo e agenda; a lista principal não muda. O piso do
 edital nesse tópico é de **R$ 6.000**, contando só as batedeiras (`PISO_EDITAL_BATEDEIRA`; usuário, 30/11/2026:
 "para esse topico, coloque o piso de R$6000,00 por edital"); o sigiloso fica.
+Desde 01/12/2026 (usuário: "tambem podem aparecer como batedeira industrial, ou batedeira tipo industrial" e
+"se no edital tiver outros itens, pode retirar, e deixar apenas as batedeiras"): na varredura entra toda
+batedeira que não se diz doméstica nem é de outro tipo, mesmo com o rótulo só "BATEDEIRA", e quem decide é o
+veto, com o descritivo ("tipo industrial", "uso em cozinha industrial" contam; "indústria nacional" não); e
+nesses estados o edital genérico fica — só o veto de objeto que vale sempre (sucata, locação, manutenção) e a
+montagem ou instalação no objeto não derrubam mais o edital, que fica só com as batedeiras. A busca do PNCP
+por "batedeira" já acha o edital pelos itens: em MG, os 27 resultados de 01/12 tinham objeto genérico.
 
 De 05/10 a 20/10/2026 cada estado teve as suas linhas de produto. A tabela continua no
 `veto-item.mjs` (`LINHAS_DE_05_10`), testada, para o caso de alguma UF voltar a ter

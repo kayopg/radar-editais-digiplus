@@ -1330,7 +1330,13 @@ for (const o of res.values()) {
   const dt = f ? new Date(f) : null;
   if (!dt || isNaN(dt) || dt < hoje || dt.getFullYear() > 2030) { vData++; continue; }
   const txt = norm((o.description || '') + ' ' + (o.title || ''));
-  if (vetoDoObjeto(txt)) { vObj++; continue; }
+  // (nos estados das batedeiras o edital e quase sempre generico — "material
+  // permanente", "mobiliario e equipamentos escolares" — e so a batedeira entra:
+  // ali vale so o veto de objeto que vale sempre, e os outros itens saem um a um.
+  // Usuario, 01/12/2026: "se no edital tiver outros itens, pode retirar, e deixar
+  // apenas as batedeiras, o edital nao precisa ser especificamente apenas de batedeira")
+  const vo = vetoDoObjeto(txt);
+  if (vo && (!UFS_BATEDEIRA.includes(o.uf) || vo === 'van' || VETO_OBJ_SEMPRE.has(vo))) { vObj++; continue; }
   cands.push(o);
 }
 console.error("Candidatos: " + cands.length + " (modalidade " + vMod + ", orgao " + vOrgao + ", objeto " + vObj + ", data " + vData + ")");
@@ -1467,7 +1473,9 @@ for (const o of cands) {
   const obj = norm((o.description || '') + ' ' + (o.title || ''));
   const objLimpo = objetoSemKit(obj);
   let instalaNoObjeto = false;
-  if (servicoEm(SERV_OBJ, objLimpo, o.uf)) {
+  // (a montagem ou instalacao do objeto e dos moveis e aparelhos do edital, nao da
+  // batedeira: no estado das batedeiras ela nao derruba o edital — 01/12/2026)
+  if (!UFS_BATEDEIRA.includes(o.uf) && servicoEm(SERV_OBJ, objLimpo, o.uf)) {
     const soInstalacao = !objLimpo.includes('mao de obra');
     if (soInstalacao && (objetoMisto(objLimpo) || OBJ_CONDICIONAL.test(objLimpo))) instalaNoObjeto = true;
     else { st.objServ++; continue; }
