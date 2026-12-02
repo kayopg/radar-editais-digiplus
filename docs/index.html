@@ -865,7 +865,11 @@ function abreCard(card){
       var o = porNum[el.dataset.n], t = o && o.t;
       // o número da linha no edital, quando não é o do PNCP (ver rotuloNaTabela)
       var inum = o && o.noEdital && el.parentNode.querySelector(".inum");
-      if(inum) inum.textContent = inum.textContent.replace(/^Item (\d+)/, "Item $1 (no edital: " + o.noEdital + ")");
+      // (o número do edital por lote, "2.1" = lote 2, item 1, vai na frente, com o do
+      // PNCP ao lado: Pelotas/RS, edital 186, 02/12/2026)
+      if(inum) inum.textContent = /\./.test(String(o.noEdital))
+        ? inum.textContent.replace(/^Item (\d+)/, "Item " + o.noEdital + " (nº $1 no PNCP)")
+        : inum.textContent.replace(/^Item (\d+)/, "Item $1 (no edital: " + o.noEdital + ")");
       if(!t){ el.innerHTML = '<span class="isem">Sem descritivo no texto do edital — confira o arquivo oficial.</span>'; return; }
       // (o texto do PNCP vem com o aviso destacado: 27/10/2026, "sempre pegue o
       // descritivo do arquivo de termo de referencia, nunca pegue no site")
@@ -1320,6 +1324,9 @@ function rotuloNaTabela(it){
   // O do texto erra: em Londrina/PR saiu "item 40" para o que a API chama de
   // item 8. O da API e verificavel e e por ele que a plataforma identifica a
   // linha, entao "Lote 4 · item 5" se le sem ambiguidade.
+  // Quando o edital numera por lote e o PNCP diz o número dele no nome do item ("item
+  // 2.1, lote 2"), vale o do edital, com o da API ao lado (02/12/2026, Pelotas/RS).
+  if(noEdital && /\./.test(String(noEdital))) return "Lote " + L.lote + " · item " + noEdital + " (nº " + it[5] + " no PNCP)";
   return "Lote " + L.lote + " · item " + it[5];
 }
 

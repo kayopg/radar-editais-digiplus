@@ -693,6 +693,18 @@ for (const e of ficam) {
       const l = lote.get(t.n) || undefined, k = l && (noLote[l] = (noLote[l] || 0) + 1) || undefined;
       if ((t.x[7] ?? undefined) !== l || (t.x[8] ?? undefined) !== k) { t.x[7] = l; t.x[8] = k; lotesMarcados++; }
     }
+    // E o NUMERO DO ITEM NO EDITAL quando o PNCP o traz no nome, com o lote: "LOTE 2 -
+    // VENTILADOR - descritivo conforme item 2.1, lote 2" e o item 1 do lote 2, que o
+    // PNCP chama de 3 (Pelotas/RS, edital 186/2026; usuario, 02/12/2026: "o edital esta
+    // separado por lote, exemplo: Lote 2 - 2.1(lote 2 item 1), 2.2 (lote 2 item 2)").
+    // Vai no indice 10 (o numero no edital), e o card e o resumo mostram "2.1" com o
+    // numero do PNCP ao lado. So o lido do nome, e so quando confere com o lote.
+    for (const t of todos) {
+      const l = lote.get(t.n);
+      const m = l && /\bitem\s+0*(\d{1,3})\s*\.\s*0*(\d{1,3})\b/.exec(norm(t.rot));
+      const ne = m && +m[1] === l ? (+m[1]) + '.' + (+m[2]) : null;
+      if (ne && t.x[10] !== ne) { for (let i = t.x.length; i < 10; i++) t.x[i] = null; t.x[10] = ne; lotesMarcados++; }
+    }
   } else {
     entram = todos.filter(t => !nossos.has(t.n));
     cod = 'ED'; editaisInteiros++;

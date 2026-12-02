@@ -250,7 +250,7 @@ Sem eles cerca de 60% da lista é lixo. Aplicados nesta ordem, dentro do `varred
    por lote quando TODOS os itens do PNCP trazem o lote no nome ("LOTE 4 - SECADORA DE ROUPA - ...") e o texto não
    declara o julgamento por item (`declaraPorItem`): o texto de Pelotas/RS (edital 186/2026) sai ilegível do PDF (fonte
    sem mapa de caracteres), e o card perdia os lotes e o fogareiro do lote 5 (usuário: "e o edital é separado em lotes,
-   então ajeite isso também"); os descritivos dele foram lidos das folhas escaneadas do Anexo I. O PNCP não diz o lote de cada item; o `lotes.mjs`
+   então ajeite isso também"); os descritivos dele foram lidos das folhas escaneadas do Anexo I. E quando o PNCP traz no nome o número do item no edital por lote ("descritivo conforme item 2.1, lote 2"), ele vai no índice 10 do item (o número no edital) e o card e o resumo mostram "Lote 2 · item 2.1 (nº 3 no PNCP)" (usuário: "o edital esta separado por lote, exemplo: Lote 2 - 2.1(lote 2 item 1), 2.2 (lote 2 item 2)"). O PNCP não diz o lote de cada item; o `lotes.mjs`
    só aceita o lote quando os itens, em blocos seguidos, somam **centavo por centavo** os
    totais por lote impressos no edital, e a divisão é única (Joinville/SC, 17 lotes). Sem
    os totais, vale a tabela do termo com a coluna do grupo na frente ("GRUPO ITEM CÓD.
