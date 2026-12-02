@@ -48,6 +48,14 @@ export function vendaPorLote(texto) {
   if (nItem) return false;
   return POR_LOTE.test(t) || EM_GRUPOS.test(t);
 }
+// O edital DECLARA o julgamento por item (e nao por lote)? Para quem decide pelo
+// rotulo do PNCP quando o texto nao diz nada (ver o veta-pelo-descritivo.mjs)
+export function declaraPorItem(texto) {
+  const t = String(texto);
+  const declarado = [...t.matchAll(DECLARA)].filter(m => m[1] === 'item' || !CITA_A_LEI(m)).map(m => (m[1] === 'item' ? 'item' : 'lote'));
+  const nLote = declarado.filter(d => d === 'lote').length;
+  return declarado.length - nLote > nLote;
+}
 // E o termo que so justifica os grupos, sem a frase do julgamento: "a analise
 // realizada indicou que a divisao dos itens em grupos constitui a alternativa
 // mais adequada para a administracao" (IFSul, Pelotas/RS, edital 144/2026,

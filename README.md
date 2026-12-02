@@ -246,7 +246,11 @@ Sem eles cerca de 60% da lista é lixo. Aplicados nesta ordem, dentro do `varred
    produto nosso (usuário, 07/10/2026). Exceção: o edital que o texto diz "por lote" e que a plataforma disputa por item, como o PNCP
    cadastra (cada item com o seu "Menor preço", sem grupo), vai na lista `POR_ITEM` do
    `veta-pelo-descritivo.mjs` e fica só com os itens do radar — Nova Laranjeiras/PR, PE 46/2026 (BLL), cuja tabela vem agrupada em
-   "Lote 001 - ELETRODOMESTICOS" (usuário, 19/11/2026: "o edital não é em Lote"). O PNCP não diz o lote de cada item; o `lotes.mjs`
+   "Lote 001 - ELETRODOMESTICOS" (usuário, 19/11/2026: "o edital não é em Lote"). Desde 02/12/2026 o edital também é
+   por lote quando TODOS os itens do PNCP trazem o lote no nome ("LOTE 4 - SECADORA DE ROUPA - ...") e o texto não
+   declara o julgamento por item (`declaraPorItem`): o texto de Pelotas/RS (edital 186/2026) sai ilegível do PDF (fonte
+   sem mapa de caracteres), e o card perdia os lotes e o fogareiro do lote 5 (usuário: "e o edital é separado em lotes,
+   então ajeite isso também"); os descritivos dele foram lidos das folhas escaneadas do Anexo I. O PNCP não diz o lote de cada item; o `lotes.mjs`
    só aceita o lote quando os itens, em blocos seguidos, somam **centavo por centavo** os
    totais por lote impressos no edital, e a divisão é única (Joinville/SC, 17 lotes). Sem
    os totais, vale a tabela do termo com a coluna do grupo na frente ("GRUPO ITEM CÓD.

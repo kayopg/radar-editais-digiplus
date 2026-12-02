@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { criaVetoItem, criaPosicaoDoTermo, OBJ_CONDICIONAL, instalavel, amassadeiraRapida, chaleiraDeFogao, lavaLoucas, criaCotaNaUf, MO_NA_FRENTE, batedeiraPlanetariaIndustrial, ehIndustrial, ehProdutoMedico, documentoSanitario } from './veto-item.mjs';
 import { limpaTextoPncp } from './texto-pncp.mjs';
 import { marcaCotas } from './cota.mjs';
-import { vendaPorLote, totaisPorLote, lotesPelosTotais, lotesPelaTabelaDeGrupo, lotesPeloRotulo, lotesPelaColunaDoLote, lotesPelaLinhaComLote, lotesPorFaixa, lotesPorSecao,
+import { vendaPorLote, declaraPorItem, totaisPorLote, lotesPelosTotais, lotesPelaTabelaDeGrupo, lotesPeloRotulo, lotesPelaColunaDoLote, lotesPelaLinhaComLote, lotesPorFaixa, lotesPorSecao,
   lotesLoteUnico, lotesPelaTabelaLoteItem, lotesPeloTextoDoItem, lotesPorFaixaDeItens, lotesPorSecaoComItem, lotesPelaLinhaLoteNome, lotesUmItemPorLote, lotesPelaTabelaLoteItemNome,
   lotesPeloCabecalhoDoGrupo } from './lotes.mjs';
 
@@ -650,10 +650,14 @@ for (const e of ficam) {
   const texto = (v.secoes || []).map(s => s.texto).join(' ').replace(/\s+/g, ' ');
   // (e sem o lote que a rodada anterior gravou nos itens: o resumo mostrava "Lote 2 · item 26")
   if (POR_ITEM.has(e[C.path])) { for (const x of v.itens) if (x[7] || x[8]) { x[7] = null; x[8] = null; lotesMarcados++; } continue; }
-  if (!vendaPorLote(norm(texto))) continue;
-  const nossos = new Set(e[C.itens].map(it => +it[5]));
   const todos = v.itens.map(x => ({ x, n: +x[0], rot: x[1] || '', benef: x[5] || '', qtd: +x[2] || 0, total: Math.round((+x[2] || 0) * (+x[4] || 0) * 100) / 100 }))
     .sort((a, b) => a.n - b.n);
+  // (ou o PNCP com o lote no nome de TODOS os itens, "LOTE 4 - SECADORA DE ROUPA - ...",
+  // quando o edital nao declara o julgamento por item: o texto de Pelotas/RS (edital
+  // 186/2026) saiu ilegivel do PDF, e o card mostrava o lote 5 sem o fogareiro e sem os
+  // lotes — usuario, 02/12/2026: "e o edital e separado em lotes, entao ajeite isso tambem")
+  if (!vendaPorLote(norm(texto)) && (declaraPorItem(norm(texto)) || !lotesPeloRotulo(todos))) continue;
+  const nossos = new Set(e[C.itens].map(it => +it[5]));
   // O lote, de quem o mostra com mais seguranca para o menos: o rotulo do PNCP
   // que ja traz "LOTE 2 - ..." (Cruzaltense/RS), os totais impressos por lote,
   // a coluna "Lote" ao lado da unidade (Sapiranga/RS), a linha "LOTE04 81
