@@ -302,6 +302,10 @@ const PISO_EDITAL_BATEDEIRA = 6000;
 // Gravatai/RS, edital 251, com so a mesa auxiliar inox: "a gente nao esta cotando mesa
 // inox lembra"; perguntado se era so a hospitalar: "nenhuma mesa inox"), e de volta em
 // 16/11/2026 ("pode adicionar Mesa Inox e Estante Inox nos itens que cotamos").
+// DESDE 02/12/2026 O VALOR SUSPENSO NAO CONTA MAIS NO PISO: o piso e so dos itens que se
+// cotam. Muliterno/RS (edital 012) entrou com um aquecedor de R$ 500 porque a balanca
+// antropometrica de R$ 4.550 somava (usuario: "o teto de 4mil ainda segue"; perguntado,
+// escolheu "So itens que cotamos", sabendo que o caso da dispensa 120 de Curitiba sairia).
 const CATEGORIAS_SUSPENSAS = ['BL'];
 
 // 5.0 — modalidade. Ids conferidos na API em 31/08/2026:
@@ -1568,7 +1572,8 @@ for (const o of cands) {
   const qtd = keep.reduce((s, x) => s + x[1], 0);
   const val = Math.round(keep.reduce((s, x) => s + x[1] * x[2], 0));
   // (com o valor dos itens de categoria suspensa, que nao entram mas contam)
-  if (val > 0 && val + valSuspenso <= (soBatedeira ? PISO_EDITAL_BATEDEIRA : PISO_EDITAL)) { vPiso++; continue; }
+  // (so os itens que se cotam: o valor da categoria suspensa nao conta desde 02/12/2026)
+  if (val > 0 && val <= (soBatedeira ? PISO_EDITAL_BATEDEIRA : PISO_EDITAL)) { vPiso++; continue; }
   bruto.push({
     mun: limpa(o.municipio_nome), uf: o.uf, org: limpa(o.orgao_nome), ed: limpa(o.title),
     // cabecalho padrao do edital: objeto e o que faltava, e e o campo mais importante

@@ -592,14 +592,18 @@ for (const e of dados.editais) {
     console.log(`veta "${termo}" ${noCatalogo ? 'no PNCP' : 'no edital'} · ${it[0]} · ${nome} · item ${it[5]}: ${String(noCatalogo ? it[3] : x[6]).replace(/\s+/g, ' ').slice(0, 140)}`);
     return false;
   });
-  if (itens.length === e[C.itens].length) { ficam.push(e); continue; }
   const qtd = itens.reduce((s, x) => s + x[1], 0);
   const val = Math.round(itens.reduce((s, x) => s + x[1] * x[2], 0));
-  if (!itens.length || (val > 0 && val + valSuspenso <= (doTopicoBatedeira(e) ? PISO_EDITAL_BATEDEIRA : PISO_EDITAL))) {
+  // O piso conta so os itens que se cotam, e e conferido em todo edital, e nao so no
+  // que perdeu item aqui: desde 02/12/2026 a categoria suspensa (valSuspenso) nao soma
+  // mais (Muliterno/RS, um aquecedor de R$ 500 com a balanca de R$ 4.550; usuario: "o
+  // teto de 4mil ainda segue", e escolheu "So itens que cotamos")
+  if (!itens.length || (val > 0 && val <= (doTopicoBatedeira(e) ? PISO_EDITAL_BATEDEIRA : PISO_EDITAL))) {
     editaisFora++;
-    console.log(`  sai o edital ${nome}: ${itens.length ? 'R$ ' + val + ' fica abaixo do piso' : 'sem item'}`);
+    console.log(`  sai o edital ${nome}: ${itens.length ? 'R$ ' + val + ' fica abaixo do piso' + (valSuspenso ? ' (sem os R$ ' + Math.round(valSuspenso) + ' da categoria suspensa)' : '') : 'sem item'}`);
     continue;
   }
+  if (itens.length === e[C.itens].length) { ficam.push(e); continue; }
   e[C.itens] = itens; e[C.quantidade] = qtd; e[C.valorEstimado] = val;
   ficam.push(e);
 }
