@@ -20,7 +20,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { criaVetoItem, criaPosicaoDoTermo, OBJ_CONDICIONAL, instalavel, amassadeiraRapida, chaleiraDeFogao, lavaLoucas, criaCotaNaUf, MO_NA_FRENTE, batedeiraPlanetariaIndustrial } from './veto-item.mjs';
+import { criaVetoItem, criaPosicaoDoTermo, OBJ_CONDICIONAL, instalavel, amassadeiraRapida, chaleiraDeFogao, lavaLoucas, criaCotaNaUf, MO_NA_FRENTE, batedeiraPlanetariaIndustrial, ehIndustrial } from './veto-item.mjs';
 import { limpaTextoPncp } from './texto-pncp.mjs';
 import { marcaCotas } from './cota.mjs';
 import { vendaPorLote, totaisPorLote, lotesPelosTotais, lotesPelaTabelaDeGrupo, lotesPeloRotulo, lotesPelaColunaDoLote, lotesPelaLinhaComLote, lotesPorFaixa, lotesPorSecao,
@@ -32,6 +32,11 @@ const arqDados = path.join(DIR, 'docs', 'dados.json');
 const dados = JSON.parse(fs.readFileSync(arqDados, 'utf8'));
 const desc = JSON.parse(fs.readFileSync(path.join(DIR, 'docs', 'descritivos.json'), 'utf8'));
 const C = dados.colunas.reduce((o, n, i) => (o[n] = i, o), {});
+// As colunas do topico das batedeiras (24 a 26, publicar.mjs), tambem no arquivo
+// publicado antes delas; poeColuna completa a linha ate a coluna.
+let colunasNovas = 0;
+for (const nome of ['topico', 'batedeiras', 'loteOutros']) if (!(nome in C)) { C[nome] = dados.colunas.length; dados.colunas.push(nome); colunasNovas++; }
+const poeColuna = (e, k, v) => { while (e.length < k) e.push(''); e[k] = v; };
 
 // As listas por categoria e o piso do edital vem do proprio varredura.mjs, lidos
 // do arquivo: duas copias divergiriam (mesmo recurso do audita-itens.mjs).
@@ -212,7 +217,7 @@ const UFS_ATENDIDAS = new Set(JSON.parse((fonte.match(/const UFS = (\[[^\]]*\])/
 // e os estados do topico das batedeiras planetarias industriais (30/11/2026): o
 // edital deles fica quando e desse topico, e dele so fica a batedeira
 const UFS_BATEDEIRA = new Set(JSON.parse((fonte.match(/const UFS_BATEDEIRA = (\[[^\]]*\])/) || [, '[]'])[1]));
-const doTopicoBatedeira = e => e[C.topico !== undefined ? C.topico : 24] === 'batedeira' && UFS_BATEDEIRA.has(e[C.uf]);
+const doTopicoBatedeira = e => e[C.topico] === 'batedeira' && UFS_BATEDEIRA.has(e[C.uf]);
 // E o orgao vetado (militar e policia), tambem do varredura.mjs: as unidades de
 // policia e bombeiros da Secretaria da Seguranca Publica de SP entraram em
 // 06/10/2026 com nomes abreviados que o veto ainda nao pegava
@@ -629,6 +634,7 @@ let editaisComLote = 0, editaisInteiros = 0, itensDoLote = 0, lotesMarcados = 0;
 // todos desse tipo.
 const CATALOGO_E_CODIGO = /^(.{20,}?)\s(\d{4,6} - [A-ZÀ-Ú]{3}.{12,})$/s;
 const doCodigoDoOrgao = s => { const m = CATALOGO_E_CODIGO.exec(s); return m ? m[2] : s; };
+for (const e of ficam) poeColuna(e, C.loteOutros, '');
 for (const e of ficam) {
   const v = desc.editais[e[C.path]];
   if (!v || !(v.itens || []).length) continue;
@@ -658,6 +664,10 @@ for (const e of ficam) {
     || lotesPelaTabelaLoteItem(todos, texto) || lotesPelaTabelaLoteItemNome(todos, texto) || lotesPelaLinhaLoteNome(todos, texto) || lotesUmItemPorLote(todos, texto)
     || lotesLoteUnico(todos, texto);
   let entram, cod;
+  // (no topico das batedeiras os outros itens do lote nao entram no card: so
+  // quantos sao, na coluna loteOutros — usuario, 01/12/2026: "se no edital tiver
+  // outros itens, pode retirar, e deixar apenas as batedeiras")
+  const soBatedeiras = doTopicoBatedeira(e);
   if (lote) {
     const lotesNossos = new Set([...nossos].map(n => lote.get(n)));
     // (o lote 0 e o item fora de grupo, "ITENS NAO AGRUPADOS" de Pelotas/RS: nao
@@ -675,6 +685,7 @@ for (const e of ficam) {
     cod = 'ED'; editaisInteiros++;
   }
   if (!entram.length) continue;
+  if (soBatedeiras) { poeColuna(e, C.loteOutros, cod + ':' + entram.length); continue; }
   for (const t of entram) {
     const rot = devolveAcentos(doCodigoDoOrgao(limpaTextoPncp(t.x[1])), t.x[6]);
     e[C.itens].push([cod, +t.x[2] || 0, +t.x[4] || 0, rot.length > 400 ? rot.slice(0, 397) + '...' : rot, t.x[3] || '', t.n, t.x[5] || '']);
@@ -683,6 +694,32 @@ for (const e of ficam) {
   e[C.itens].sort((a, b) => a[5] - b[5]);
 }
 console.log(`lotes: ${editaisComLote} edital(is) com o lote confirmado (rotulo, totais, coluna, linha, faixas, secoes ou grupos), ${editaisInteiros} por lote sem confirmacao (todos os itens), ${itensDoLote} item(ns) que nao cotamos no card`);
+
+// AS BATEDEIRAS PLANETARIAS INDUSTRIAIS de cada edital, na coluna "batedeiras"
+// (os numeros dos itens): a aba das batedeiras do site mostra o topico dos outros
+// estados e tambem o edital de PR, RS, SC e SP que tem uma, este com todos os itens
+// que cotamos (usuario, 02/12/2026: "Na aba onde cotamos as batedeiras
+// industriais, coloque os estados de SC/PR/RS/SP tambem, porem mostre os itens que
+// cotamos normalmente"). Com o descritivo, a regra do topico; sem ele, so o rotulo
+// que se diz industrial.
+let comBatedeira = 0, batedeirasMudaram = 0;
+for (const e of ficam) {
+  const v = desc.editais[e[C.path]] || {};
+  const nums = [];
+  for (const it of e[C.itens]) {
+    if (DO_LOTE.has(it[0]) || it[0] !== 'PR') continue;
+    const x = (v.itens || []).find(y => +y[0] === +it[5]);
+    const rot = norm(it[3]), d = x && x[6] ? norm(x[6]) : '';
+    const ok = d ? batedeiraPlanetariaIndustrial(rot, d, termoMaisCedo)
+      : batedeiraPlanetariaIndustrial(rot, '', termoMaisCedo) && ehIndustrial('batedeira', rot, '');
+    if (ok) nums.push(+it[5]);
+  }
+  const novo = nums.length ? nums : '';
+  if (JSON.stringify(e[C.batedeiras] ?? '') !== JSON.stringify(novo)) batedeirasMudaram++;
+  poeColuna(e, C.batedeiras, novo);
+  if (nums.length) comBatedeira++;
+}
+console.log(`batedeiras: ${comBatedeira} edital(is) com batedeira planetaria industrial, ${batedeirasMudaram} marca(s) mudaram`);
 
 // A cota reservada de ME/EPP, item a item, em it[7] (ver cota.mjs): 'R',
 // 'R:n' (a principal no item n) ou 'P:n' (a reservada no item n). E o
@@ -709,7 +746,7 @@ for (const e of ficam) {
 console.log(`${tirados} item(ns) vetado(s) pelo descritivo, ${semDescritivo} sem descritivo, ${foraDeCategoria} de categoria que saiu, ${editaisFora} edital(is) fora (${porClausula} por clausula de instalacao no corpo), ${recategorizados} item(ns) de categoria corrigida`);
 if (limpos) console.log(`${limpos} texto(s) do PNCP limpos de HTML e acentuacao quebrada`);
 if (cotas) console.log(`${cotas} marca(s) de cota ME/EPP mudaram` + (descLimpos ? `, ${descLimpos} descritivo(s) de cota principal sem a marca da reservada` : ''));
-if (!mostra && (tirados || semDescritivo || foraDeCategoria || editaisFora || recategorizados || limpos || cotas || itensDoLote || editaisComLote || editaisInteiros)) {
+if (!mostra && (tirados || semDescritivo || foraDeCategoria || editaisFora || recategorizados || limpos || cotas || itensDoLote || editaisComLote || editaisInteiros || batedeirasMudaram || colunasNovas)) {
   dados.editais = ficam;
   dados.meta.editais = ficam.length;
   // O porUf vem do publicar.mjs, que rodou ANTES deste veto — sem recalcular

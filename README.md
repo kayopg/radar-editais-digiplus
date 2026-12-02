@@ -48,6 +48,14 @@ veto, com o descritivo ("tipo industrial", "uso em cozinha industrial" contam; "
 nesses estados o edital genérico fica — só o veto de objeto que vale sempre (sucata, locação, manutenção) e a
 montagem ou instalação no objeto não derrubam mais o edital, que fica só com as batedeiras. A busca do PNCP
 por "batedeira" já acha o edital pelos itens: em MG, os 27 resultados de 01/12 tinham objeto genérico.
+Desde 02/12/2026 o tópico cobre **todos os estados fora de PR, RS, SC e SP** (23, `UFS_BATEDEIRA`; usuário:
+"nos demais estados do brasil, mostre apenas as batedeiras planetarias industriais"), com a busca só por
+"batedeira" e "batedeiras". E a aba das batedeiras mostra também o edital de PR, RS, SC e SP que tem uma, com
+todos os itens que cotamos e a batedeira destacada (usuário: "coloque os estados de SC/PR/RS/SP também, porem
+mostre os itens que cotamos normalmente"): o `veta-pelo-descritivo.mjs` grava os números desses itens na coluna
+25 (`batedeiras`), com a mesma regra e o descritivo. No edital dos outros estados vendido por lote, os outros
+itens não entram no card: a coluna 26 (`loteOutros`, "ED:72") só diz quantos são. A "semiprofissional" conta
+como a semi-industrial (só de 10 litros para cima; Piên/PR, edital 91, R$ 405).
 
 De 05/10 a 20/10/2026 cada estado teve as suas linhas de produto. A tabela continua no
 `veto-item.mjs` (`LINHAS_DE_05_10`), testada, para o caso de alguma UF voltar a ter

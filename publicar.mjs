@@ -46,7 +46,12 @@ const linhas = editais.map(e => [e.mun, e.uf, e.org, e.ed, e.fecha, e.qtd, e.val
   '',
   // 24: o topico, quando o edital nao e da lista principal: "batedeira" para a
   // batedeira planetaria industrial dos estados de UFS_BATEDEIRA (30/11/2026)
-  e.topico || '']);
+  e.topico || '',
+  // 25: os numeros dos itens que sao batedeira planetaria industrial, e 26: no
+  // topico das batedeiras, os outros itens do lote que nao aparecem ("LT:5",
+  // "ED:72"). Os dois sao do veta-pelo-descritivo.mjs, que tem o descritivo
+  // (02/12/2026: a aba das batedeiras mostra tambem os editais de UFS que as tem)
+  '', '']);
 
 const saida = {
   meta: {
@@ -76,7 +81,7 @@ const saida = {
             'valorEstimado', 'path', 'itens', 'objeto', 'unidade', 'modalidade',
             'publicacao', 'arquivoSeq', 'arquivoExtensao',
             'aberturaPropostas', 'esfera', 'situacao', 'portal', 'naoAvaliado', 'linkPortal', 'linkMontado', 'comoParticipar',
-            'dataAlterada', 'topico'],
+            'dataAlterada', 'topico', 'batedeiras', 'loteOutros'],
   colunasItem: ['categoria', 'quantidade', 'valorUnitario', 'descricao',
                 'unidadeMedida', 'numeroItem', 'beneficio', 'cota'],
   editais: linhas,

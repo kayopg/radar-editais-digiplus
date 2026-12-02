@@ -221,7 +221,8 @@ export function criaCotaNaUf(posicaoDoTermo, tabela = LINHAS_DA_UF) {
 // de caixa" (Amambai/MS) e a "semi-industrial" de 5 litros, que nao e industrial
 // (so a de 10 litros para cima conta).
 const BATEDEIRA_DE_OUTRO_TIPO = /cereal|graos|milho|feijao|arroz|trilhadeira|debulh|agricol|trator|cardan|espiral|massa pesada|percussao|tambor|\bpele\b/;
-const SEMI_INDUSTRIAL = /semi[- ]?industria/;
+// (e a "SEMI PROFISSIONAL" de 5 litros e 700 W, R$ 405: Piên/PR, edital 91, 02/12/2026)
+const SEMI_INDUSTRIAL = /semi[- ]?(?:industria|profissiona)/;
 const maisDe10Litros = t => [...t.matchAll(/(?<![\d,.])(\d{1,3})(?:[.,]\d+)?\s*(?:litros|lts?|l)(?![a-z])/g)].some(m => +m[1] >= 10);
 // ("produto de industria nacional" e a origem, nao o porte)
 const INDUSTRIA_ORIGEM = /(?:de |da )?industria (?:nacional|brasileira)/g;

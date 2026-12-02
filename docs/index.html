@@ -297,6 +297,9 @@ button.btn{font-family:inherit;cursor:pointer}
 .topicos .tn{font-size:12px;font-weight:800;min-width:24px;text-align:center;padding:1px 8px;border-radius:99px;background:var(--line2);color:var(--ink2);font-variant-numeric:tabular-nums}
 .topicos button[aria-selected="true"] .tn{background:var(--brand);color:#fff}
 .topico-nota{margin:8px 2px 0;font-size:13px;color:var(--ink2)}
+.tag.bat{background:var(--ok-soft);color:var(--ok)}
+tr.ibat td{background:var(--ok-soft)}
+.inum .ibatl{color:var(--ok);font-weight:800}
 .vistas-linha{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .vistas{display:flex;gap:6px}
 .vistas button,.vistas-link{font:inherit;font-size:13px;font-weight:700;padding:8px 18px;border-radius:99px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink2);cursor:pointer;transition:border-color .15s,background .15s,color .15s}
@@ -440,7 +443,7 @@ button.btn{font-family:inherit;cursor:pointer}
   <button type="button" role="tab" id="tPrincipal" data-top="" aria-selected="true">Radar <span class="tufs" id="tUfsPrincipal"></span><span class="tn" id="tnPrincipal">—</span></button>
   <button type="button" role="tab" id="tBatedeira" data-top="batedeira" aria-selected="false">Batedeiras planetárias industriais <span class="tufs" id="tUfsBatedeira"></span><span class="tn" id="tnBatedeira">—</span></button>
 </div>
-<p class="topico-nota" id="notaTopico" hidden>Só a <strong>batedeira planetária industrial</strong>, nos estados que saíram do radar. Os outros itens desses editais não entram.</p>
+<p class="topico-nota" id="notaTopico" hidden>Editais com <strong>batedeira planetária industrial</strong> em todo o Brasil. Em PR, RS, SC e SP o edital aparece com todos os itens que cotamos, e a batedeira vem destacada; nos demais estados, só a batedeira.</p>
 
 <div class="controls">
   <div class="crow"><input type="search" id="q" placeholder="Buscar município, órgão ou produto…" autocomplete="off" aria-label="Buscar"><button class="clear" id="clear">limpar filtros</button></div>
@@ -467,7 +470,7 @@ button.btn{font-family:inherit;cursor:pointer}
   <h2>Como esta lista foi montada</h2>
   <p><strong>Fonte:</strong> API pública do PNCP, onde toda contratação da Lei 14.133/2021 é publicada por obrigação legal. Gratuita, sem login, sem intermediário.</p>
   <p><strong>Funil:</strong> <span id="nTermos">32</span> termos de busca × <span id="nEstados">8</span> estados → <span id="nCandidatos">—</span> processos candidatos → leitura item a item de cada um → descarte de tudo que exige manutenção ou mão de obra e, fora do RS e de SC, instalação ou montagem (pelo campo <code>Material × Serviço</code> do próprio PNCP e pelo descritivo do edital, quando ele manda entregar o aparelho instalado) → remoção de duplicatas (mesmo edital publicado em portais diferentes) → corte de falsos positivos → a lista acima.</p>
-  <p><strong>Batedeiras planetárias industriais:</strong> nos estados que saíram do radar (<span id="nUfsBatedeira">MG, MS, GO, DF e MT</span>) há uma busca à parte, só por esse produto, com termos de cozinha e panificação. Do edital entra só a batedeira planetária industrial (pela palavra industrial ou profissional no edital, ou pela bacia de 10 litros ou mais; a semi-industrial, só de 10 litros para cima); a doméstica, a espiral de massa, a de cereal e os outros itens ficam de fora. O edital entra com R$ 6.000 ou mais em batedeiras (o de orçamento sigiloso também). Esses editais aparecem só na aba deles.</p>
+  <p><strong>Batedeiras planetárias industriais:</strong> a aba delas junta o Brasil todo. Nos estados fora do radar há uma busca à parte, só pela palavra &ldquo;batedeira&rdquo; (o PNCP acha o edital pelos itens), e do edital entra só a batedeira planetária industrial, com R$ 6.000 ou mais em batedeiras (o de orçamento sigiloso também); os outros itens não aparecem, e a venda por lote vem avisada. Em PR, RS, SC e SP entra o edital do radar que tem uma, com todos os itens que cotamos. Industrial é a que o edital chama de industrial ou profissional, ou a de bacia de 10 litros ou mais (a semi-industrial e a semiprofissional, só de 10 litros para cima); a doméstica, a espiral de massa e a de cereal ficam de fora.</p>
   <p><strong>Falsos positivos cortados:</strong> vans, caminhões e tratores com ar-condicionado de fábrica, leilões de veículo sucateado, diárias de hotel &ldquo;com ar-condicionado e frigobar&rdquo;, ventilador pulmonar, conector &ldquo;split bolt&rdquo;, cooler de PC, torre de micro-ondas em MDF, tubo de cobre para instalação, filtro e placa eletrônica de ar-condicionado, fórmula infantil (casa com &ldquo;liquidificador&rdquo; no descritivo), projeto executivo de climatização, sabão em pó, e itens com preço unitário incompatível com o equipamento real.</p>
   <p><strong>Ressalvas:</strong> os valores são estimativas do órgão, não referência de mercado — vários vêm zerados porque o orçamento é sigiloso. Sobram cerca de 4% de falsos positivos residuais. Confira o edital antes de cotar.</p>
   <p><strong>Filtros:</strong> estado e categoria aceitam várias opções ao mesmo tempo; prazo e preço, uma de cada vez. Nenhuma opção marcada significa "todas". Editais que já encerraram ficam no fim da lista, apagados, e não entram nos números do topo.</p>
@@ -522,6 +525,12 @@ var fUF=[], fCAT=[], fPZ=null, fQ="", fORD=null;
 // batedeiras"). Cada aba tem os seus filtros, numeros do topo e agenda.
 var fTOP="", META={};
 function topicoDe(r){ return r[24] || ""; }
+// A aba das batedeiras mostra o topico dos outros estados (so a batedeira) e
+// tambem o edital de PR, RS, SC e SP que tem batedeira planetaria industrial
+// (coluna 25, os numeros dos itens), este com todos os itens que cotamos
+// (usuario, 02/12/2026). O radar continua com todos os de PR, RS, SC e SP.
+function temBatedeira(r){ return Array.isArray(r[25]) && r[25].length > 0; }
+function noTopico(r, t){ return t==="batedeira" ? (topicoDe(r)==="batedeira" || temBatedeira(r)) : topicoDe(r)===""; }
 
 function brl(n){
   if(!n) return "sigiloso";
@@ -623,7 +632,7 @@ function doLote(r){ return r[8].filter(function(i){ return DO_LOTE[i[0]]; }); }
 function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
 
 function pass(r){
-  if(topicoDe(r)!==fTOP) return false;
+  if(!noTopico(r, fTOP)) return false;
   if(fUF.length && fUF.indexOf(r[1])<0) return false;
   if(fCAT.length && !nossos(r).some(function(i){return fCAT.indexOf(i[0])>=0;})) return false;
   if(fPZ!==null){ if(encerrado(r[4]) || dias(r[4])>fPZ) return false; }
@@ -671,7 +680,7 @@ function render(){
   var abertos=rows.filter(function(r){ return !encerrado(r[4]); });
   var fechados=rows.filter(function(r){ return encerrado(r[4]); });
   rows=abertos.concat(fechados);
-  var doTopico=D.filter(function(r){ return topicoDe(r)===fTOP; }).length;
+  var doTopico=D.filter(function(r){ return noTopico(r, fTOP); }).length;
   document.getElementById("count").textContent=rows.length+" de "+doTopico+" editais"+(fechados.length?" · "+fechados.length+" encerrado"+(fechados.length>1?"s":""):"");
   anima("k1",abertos.length);
   // sem resultado o total eh zero, e brl(0) diz "sigiloso" (certo para item, errado aqui)
@@ -682,7 +691,7 @@ function render(){
   if(vista==="agenda") renderAgenda(rows);
   var el=document.getElementById("list");
   if(!rows.length){ el.innerHTML='<div class="empty">'+(fTOP==="batedeira" && !doTopico
-      ? "Nenhum edital aberto com batedeira planetária industrial em "+ufsDoTopico().join(", ")+" nesta varredura."
+      ? "Nenhum edital aberto com batedeira planetária industrial nesta varredura."
       : "Nenhum edital com esses filtros.")+'</div>'; return; }
   el.innerHTML=rows.map(function(r,ordem){
     var p=prazo(r[4]);
@@ -699,11 +708,16 @@ function render(){
     var nlt=doLote(r).length;
     if(nlt) tagh+='<span class="tag lote">'+(r[8].some(function(i){return i[0]==="LT";}) ? "+ "+nlt+(nlt===1?" item":" itens")+" do mesmo lote" : "venda por lote · + "+nlt+(nlt===1?" item":" itens")+" do edital")+"</span>";
     if(nres) tagh+='<span class="tag cota">cota reservada ME/EPP · '+nres+(nres===1?" item":" itens")+"</span>";
+    // na aba das batedeiras: qual item e a batedeira, no edital do radar, e a
+    // venda por lote do edital dos outros estados, que so mostra a batedeira
+    var bats = fTOP==="batedeira" && temBatedeira(r) ? r[25] : [];
+    if(bats.length && topicoDe(r)==="") tagh+='<span class="tag bat">batedeira industrial · item '+bats.join(", ")+"</span>";
+    if(r[26]){ var lo=String(r[26]).split(":"); tagh+='<span class="tag lote">venda por lote · '+(lo[0]==="LT"?"o lote da batedeira tem":"o edital tem")+" mais "+lo[1]+" itens que não cotamos, fora da lista</span>"; }
     // Cada item com o numero, o nome do PNCP e — quando o card abre — o
     // descritivo do edital, que antes so aparecia no resumo em PDF.
     var itens=r[8].map(function(i){
-      var ct=cotaItem(i);
-      return "<tr"+(DO_LOTE[i[0]]?" class='dolote'":"")+"><td class='d'><div class='inum'>"+(i[5]?"Item "+i[5]+" · ":"")+(CAT[i[0]]||"")+(DO_LOTE[i[0]]?" · não cotamos":"")
+      var ct=cotaItem(i), ehBat=bats.indexOf(i[5])>=0 && topicoDe(r)==="";
+      return "<tr"+(DO_LOTE[i[0]]?" class='dolote'":ehBat?" class='ibat'":"")+"><td class='d'><div class='inum'>"+(i[5]?"Item "+i[5]+" · ":"")+(CAT[i[0]]||"")+(DO_LOTE[i[0]]?" · não cotamos":"")+(ehBat?" · <span class='ibatl'>batedeira industrial</span>":"")
         +(ct?" · <span class='icota"+(String(i[7]||"").charAt(0)==="P"?" p":"")+"'>"+esc(ct)+"</span>":"")+"</div>"
         +"<div class='irot'>"+esc(i[3])+"</div><div class='idesc' data-n='"+(i[5]||"")+"'></div></td>"
         +"<td class='n'>"+i[1]+"</td><td class='n'>"+(i[2]?"R$ "+i[2].toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}):"—")+"</td></tr>";
@@ -2158,15 +2172,16 @@ function aviso(html){ document.getElementById("list").innerHTML='<div class="emp
 var COPIA = "radar-dados-copia", usandoCopia = false;
 
 // as UFs do topico aberto: as do radar ou as das batedeiras
-function ufsDoTopico(){ return (fTOP==="batedeira" ? META.ufsBatedeira : META.ufs) || []; }
+function ufsDoTopico(){ return fTOP==="batedeira" ? (META.ufs || []).concat(META.ufsBatedeira || []) : (META.ufs || []); }
 // Os filtros de estado e de categoria do topico aberto, e as abas com quantos
 // editais abertos cada uma tem.
 function montaFiltros(){
   var ufs = ufsDoTopico();
-  var doTopico = D.filter(function(r){ return topicoDe(r)===fTOP; });
+  var doTopico = D.filter(function(r){ return noTopico(r, fTOP); });
   // O cabecalho mostra as UFs VARRIDAS — e cobertura, e a informacao certa
-  // mesmo quando alguma delas nao trouxe nada hoje.
-  document.getElementById("listaUf").textContent = ufs.join(" ");
+  // mesmo quando alguma delas nao trouxe nada hoje. (Na aba das batedeiras sao
+  // todas as do Brasil.)
+  document.getElementById("listaUf").textContent = fTOP==="batedeira" ? "todos os estados" : ufs.join(" ");
 
   // Ja os CHIPS so listam as UFs que tem edital hoje, pelo mesmo motivo das
   // categorias logo abaixo: em 17/09/2026 SC ficou sem nenhum, e o chip
@@ -2187,16 +2202,14 @@ function montaFiltros(){
   multi("cat", Object.keys(CAT).filter(function(k){ return catsUsadas[k]; })
     .map(function(k){ return {l:CAT[k], v:k}; }), fCAT);
 
-  var abertos = function(t){ return D.filter(function(r){ return topicoDe(r)===t && !encerrado(r[4]); }).length; };
+  var abertos = function(t){ return D.filter(function(r){ return noTopico(r, t) && !encerrado(r[4]); }).length; };
   document.getElementById("tnPrincipal").textContent = abertos("");
   document.getElementById("tnBatedeira").textContent = abertos("batedeira");
   document.getElementById("tUfsPrincipal").textContent = (META.ufs || []).join(" ");
-  document.getElementById("tUfsBatedeira").textContent = (META.ufsBatedeira || []).join(" ");
+  document.getElementById("tUfsBatedeira").textContent = "todos os estados";
   document.getElementById("tPrincipal").setAttribute("aria-selected", fTOP==="" ? "true" : "false");
   document.getElementById("tBatedeira").setAttribute("aria-selected", fTOP==="batedeira" ? "true" : "false");
   document.getElementById("notaTopico").hidden = fTOP!=="batedeira";
-  var ub = META.ufsBatedeira || [];
-  if(ub.length) document.getElementById("nUfsBatedeira").textContent = ub.length > 1 ? ub.slice(0, -1).join(", ") + " e " + ub[ub.length - 1] : ub[0];
 }
 // Trocar de aba limpa estado e categoria, que sao de cada topico, e volta a
 // agenda para o mes do proximo edital da aba

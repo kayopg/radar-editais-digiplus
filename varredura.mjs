@@ -73,13 +73,15 @@ const UFS = ["PR","RS","SP","SC"];
 // no veto-item.mjs), e ele vai para a lista marcado com o topico "batedeira"
 // (coluna 24 do docs/dados.json), que o site mostra numa aba a parte. O
 // veta-pelo-descritivo.mjs e o publicar.mjs leem esta lista daqui.
-const UFS_BATEDEIRA = ["MG","MS","GO","DF","MT"];
-// O objeto do edital que traz batedeira: o nome dela, a cozinha e a panificacao
-// (a busca do PNCP le o objeto, nao os itens)
-const TERMOS_BATEDEIRA = ["batedeira","batedeira planetaria","batedeira industrial","planetaria",
-  "eletrodomesticos","eletroportateis","equipamentos de cozinha","cozinha industrial","equipamentos para cozinha",
-  "utensilios de cozinha","panificacao","padaria","confeitaria","amassadeira","liquidificador industrial",
-  "forno industrial","fogao industrial"];
+// Desde 02/12/2026 TODOS os estados fora de UFS (usuario: "nos demais estados do
+// brasil, mostre apenas as batedeiras planetarias industriais"); antes, so os cinco
+// que tinham saido (MG, MS, GO, DF e MT).
+const UFS_BATEDEIRA = ["AC","AL","AM","AP","BA","CE","DF","ES","GO","MA","MG","MS","MT","PA","PB","PE","PI","RJ","RN","RO","RR","SE","TO"];
+// A busca do PNCP pela palavra acha o edital pelos ITENS, e nao so pelo objeto:
+// em MG, os 27 editais de 01/12/2026 com "batedeira" tinham objeto generico
+// ("material permanente", "mobiliario e equipamentos escolares"). Por isso basta a
+// palavra — os 17 termos de cozinha de 30/11 viraram dois, e com 23 estados.
+const TERMOS_BATEDEIRA = ["batedeira","batedeiras"];
 
 const CAT = [
   // O balcao saiu em 24/09/2026, a pedido do usuario: nem o refrigerado nem o
