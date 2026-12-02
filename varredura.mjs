@@ -11,7 +11,7 @@ import { analisaExigencias } from './exigencias.mjs';
 import { devedorDe } from './devedores.mjs';
 import { linkDoPortal, ehComprasGov, montaLinkComprasGov } from './participar.mjs';
 import { portalOk, plataformaDoEdital, linkDaCasa } from './plataforma.mjs';
-import { criaVetoItem, criaPosicaoDoTermo, OBJ_CONDICIONAL, instalavel, amassadeiraRapida, chaleiraDeFogao, lavaLoucas, criaCotaNaUf, MO_NA_FRENTE, batedeiraPlanetariaIndustrial } from './veto-item.mjs';
+import { criaVetoItem, criaPosicaoDoTermo, OBJ_CONDICIONAL, instalavel, amassadeiraRapida, chaleiraDeFogao, lavaLoucas, criaCotaNaUf, MO_NA_FRENTE, batedeiraPlanetariaIndustrial, ehProdutoMedico, documentoSanitario } from './veto-item.mjs';
 import { limpaTextoPncp } from './texto-pncp.mjs';
 import { escolheEdital, daListaDoPncp, medidaPeloPncp } from './versao-do-edital.mjs';
 
@@ -1807,7 +1807,7 @@ process.stderr.write('  ' + errArq + ' erros\n');
 // que a casa nao pode disputar.
 const LE = createRequire(import.meta.url)(path.join(DIR, 'docs', 'pdf-le.js'));
 process.stderr.write('Exigencias: ' + fin.length + ' editais\n');
-let vExige = 0, semTexto = 0, errExige = 0;
+let vExige = 0, semTexto = 0, errExige = 0, vSanit = 0, vSanitEdital = 0;
 const porExigencia = {};
 let feitosEx = 0;
 await pool(fin, 4, async (e) => {
@@ -1828,6 +1828,18 @@ await pool(fin, 4, async (e) => {
       return !w ? [] : /ao$/.test(w) ? [w, w.slice(0, -2) + 'oes'] : [w];
     });
     const ex = analisaExigencias(pgs, { cotados: (e.it || []).map(x => x[5]), nomes });
+    // O produto ORTOPEDICO OU MEDICO (cadeira de rodas, andador, cadeira de banho,
+    // muleta, o que se diz hospitalar) sai quando o edital fala em ANVISA, AFE ou
+    // CRF de farmacia: e documentacao que a casa nao tem (usuario, 02/12/2026; ver
+    // documentoSanitario, no veto-item.mjs). Sai o item; o resto do edital fica.
+    const sanit = documentoSanitario(norm(pgs.join(' ')));
+    if (sanit) {
+      const fica = (e.it || []).filter(x => !ehProdutoMedico(x[0], norm(x[3])));
+      if (fica.length < (e.it || []).length) {
+        vSanit += e.it.length - fica.length; e.sanitaria = sanit;
+        e.it = fica; e.qtd = fica.reduce((s, x) => s + x[1], 0); e.val = Math.round(fica.reduce((s, x) => s + x[1] * x[2], 0));
+      }
+    }
     e.exige = ex.bloqueia;
     if (ex.bloqueia.length) e.exigeTrechos = Object.fromEntries(Object.values(ex).filter(v => v && v.exige).map(v => [v.rotulo, v.trechos]));
     if (ex.ignorados.length) e.exigeOutros = Object.fromEntries(Object.values(ex).filter(v => v && !v.exige && v.outrosItens && v.outrosItens.length).map(v => [v.rotulo, v.outrosItens]));
@@ -1853,12 +1865,15 @@ try {
   }, null, 1) + '\n', 'utf8');
 } catch (err) { process.stderr.write('  barrados.json nao gravado: ' + err.message + '\n'); }
 const finE = fin.filter(e => {
+  // (o edital que ficou sem item, ou abaixo do piso, depois de sair o produto medico)
+  if (e.sanitaria && (!e.it.length || (e.val > 0 && e.val <= (e.topico === 'batedeira' ? PISO_EDITAL_BATEDEIRA : PISO_EDITAL)))) { vSanitEdital++; return false; }
   if (!Array.isArray(e.exige) || !e.exige.length) return true;
   vExige++;
   e.exige.forEach(x => { porExigencia[x] = (porExigencia[x] || 0) + 1; });
   return false;
 });
 process.stderr.write(`  ${vExige} com exigencia impeditiva, ${semTexto} sem texto, ${errExige} erro\n`);
+process.stderr.write(`  ${vSanit} item(ns) ortopedico(s) ou medico(s) fora por ANVISA/AFE/CRF no edital, ${vSanitEdital} edital(is) sem item ou abaixo do piso por isso\n`);
 fin.length = 0; fin.push(...finE);
 
 st.vPortal = vPortal;
@@ -1869,6 +1884,8 @@ st.vExige = vExige;
 st.semTextoExige = semTexto;
 st.errExige = errExige;
 st.porExigencia = porExigencia;
+st.vSanitaria = vSanit;
+st.vSanitariaEditais = vSanitEdital;
 st.final = fin.length;
 st.porUf = {};
 for (const e of fin) st.porUf[e.uf] = (st.porUf[e.uf] || 0) + 1;

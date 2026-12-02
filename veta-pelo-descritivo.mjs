@@ -20,7 +20,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { criaVetoItem, criaPosicaoDoTermo, OBJ_CONDICIONAL, instalavel, amassadeiraRapida, chaleiraDeFogao, lavaLoucas, criaCotaNaUf, MO_NA_FRENTE, batedeiraPlanetariaIndustrial, ehIndustrial } from './veto-item.mjs';
+import { criaVetoItem, criaPosicaoDoTermo, OBJ_CONDICIONAL, instalavel, amassadeiraRapida, chaleiraDeFogao, lavaLoucas, criaCotaNaUf, MO_NA_FRENTE, batedeiraPlanetariaIndustrial, ehIndustrial, ehProdutoMedico, documentoSanitario } from './veto-item.mjs';
 import { limpaTextoPncp } from './texto-pncp.mjs';
 import { marcaCotas } from './cota.mjs';
 import { vendaPorLote, totaisPorLote, lotesPelosTotais, lotesPelaTabelaDeGrupo, lotesPeloRotulo, lotesPelaColunaDoLote, lotesPelaLinhaComLote, lotesPorFaixa, lotesPorSecao,
@@ -482,6 +482,9 @@ for (const e of dados.editais) {
   // edital 70). O item do aparelho nao fala em instalacao, e o de servico a
   // varredura descarta; fora do RS e de SC o aparelho que se instala sai.
   const textoEdital = norm((v.secoes || []).map(s => s.texto).join(' '));
+  // ANVISA, AFE ou CRF (de farmacia) no texto do edital: o produto ortopedico ou
+  // medico sai (02/12/2026; a varredura olha o PDF inteiro, aqui as secoes lidas)
+  const sanitEdital = documentoSanitario(textoEdital);
   const instalaNoLote = !UF_INSTALA.has(e[C.uf]) && !POR_ITEM.has(e[C.path]) && vendaPorLote(textoEdital)
     && (v.itens || []).some(x => ITEM_DE_INSTALACAO.test(norm(x[1])));
   const instalaNoObjeto = !UF_INSTALA.has(e[C.uf]) && /instalacao|montagem/.test(objN)
@@ -578,6 +581,8 @@ for (const e of dados.editais) {
       || (it[0] === 'CL' && /fancolete|fan[ -]?coil/.test(d) && !/split|hi[ -]?wall/.test(d) && 'fancolete')
       || (it[0] === 'CL' && /^[^a-z]*umidificador/.test(norm(it[3])) && /oxigenio|gasoterapia/.test(objN)
         && !/ambiente|umidificador de ar(?![a-z])/.test(d + ' ' + norm(it[3])) && 'umidificador do oxigenio medicinal')
+      || (ehProdutoMedico(it[0], norm(it[3]) + ' ' + d.slice(0, 300)) && (sanitEdital || documentoSanitario(d))
+        && 'documentacao sanitaria (ANVISA, AFE ou CRF) para produto ortopedico ou medico')
       || (doTopicoBatedeira(e)
         ? (!batedeiraPlanetariaIndustrial(norm(it[3]), d, termoMaisCedo) && 'nao e batedeira planetaria industrial (' + e[C.uf] + ' so cota essa)')
         : (!cotaNaUf(e[C.uf], norm(it[3]), d) && 'linha que nao se cota em ' + e[C.uf]))

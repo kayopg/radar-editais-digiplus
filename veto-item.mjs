@@ -248,7 +248,28 @@ export function batedeiraPlanetariaIndustrial(rot, desc, posicaoDoTermo, { semDe
     || /\b(?:uso|tipo|aplicacao|linha|modelo|cozinhas?|padrao)\b[^.;]{0,25}(?<!semi[- ]?)industria/.test(desc);
 }
 
-export const OBJ_CONDICIONAL =/caso seja aplicavel|quando aplicavel|se aplicavel|quando couber|(?:quando|se|caso) necessari/;
+// PRODUTO ORTOPEDICO OU MEDICO COM DOCUMENTACAO SANITARIA (usuario, 02/12/2026:
+// "na parte de produtos ORTOPEDICOS (cadeira de rodas, andador, cadeira de banho,
+// e produtos medicos em geral), se aparecer as palavras chave no edital: ANVISA,
+// CRF ou AFE pode retirar, pois pede uma documentacao que nao possuimos"). O
+// produto e o da mobilidade (MO) ou o que se diz hospitalar, medico, ortopedico;
+// sai o ITEM, e o resto do edital fica. Recebem texto normalizado.
+export const ehProdutoMedico = (cat, d) => cat === 'MO'
+  || /hospitalar|medico[- ]hospitalar|uso medico|ortoped|ortese|protese|fisioterap/.test(d);
+// A palavra no edital, com um trecho em volta para o log. O CRF tambem e o
+// Certificado de Regularidade do FGTS, que quase todo edital pede: esse nao conta
+// (so o do Conselho Regional de Farmacia).
+const DOC_SANITARIO = /\banvisa\b|\bafe\b|autorizacao de funcionamento d[ae] empresa|conselho regional de farmacia|\bcrf\b/g;
+export function documentoSanitario(t) {
+  t = String(t || '');
+  for (const m of t.matchAll(DOC_SANITARIO)) {
+    if (m[0] === 'crf' && /fgts|fundo de garantia|caixa econ/.test(t.slice(Math.max(0, m.index - 90), m.index + 90))) continue;
+    return t.slice(Math.max(0, m.index - 70), m.index + 70).trim();
+  }
+  return null;
+}
+
+export const OBJ_CONDICIONAL = /caso seja aplicavel|quando aplicavel|se aplicavel|quando couber|(?:quando|se|caso) necessari/;
 // O climatizador evaporativo industrial DE PAREDE pede a abertura na alvenaria
 // ("ABERTURA MINIMA DE PAREDE (MM) A: 1390 X L: 2780", Assis Chateaubriand/PR,
 // 30/09/2026): e aparelho que se instala, como o split. O portatil nao.

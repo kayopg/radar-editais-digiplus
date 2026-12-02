@@ -187,6 +187,19 @@ Sem eles cerca de 60% da lista é lixo. Aplicados nesta ordem, dentro do `varred
    nova de devedores), as cidades que a casa não cota por decisão do usuário, sem dívida:
    Garruchos/RS desde 27/11/2026 ("A prefeitura de Garrucho RS, fica de fora da nossa lista,
    nao cotamos nenhum edital que seja de la").
+0d. **Produto ortopédico ou médico com documentação sanitária** (desde 02/12/2026; usuário: "na parte
+   de produtos ORTOPEDICOS (cadeira de rodas, andador, cadeira de banho, e produtos medicos em geral),
+   se aparecer as palavras chave no edital: ANVISA, CRF ou AFE pode retirar, pois pede uma documentacao
+   que nao possuimos"). O produto é o da mobilidade (MO) ou o que se diz hospitalar, médico, ortopédico
+   (`ehProdutoMedico`), e a palavra é ANVISA, AFE ("autorização de funcionamento de empresa") ou o CRF do
+   Conselho Regional de Farmácia — o CRF do FGTS, que quase todo edital pede, não conta
+   (`documentoSanitario`, no `veto-item.mjs`). Sai o item, e o edital fica com o resto (ou sai, sem item ou
+   abaixo do piso). A varredura olha o PDF inteiro do edital, na fase das exigências (4d), e o
+   `veta-pelo-descritivo.mjs` as seções lidas e o descritivo do item. Na lista de 02/12 saíram 14 editais
+   (Joinville/SC, Lages/SC, Novo Hamburgo/RS, Reserva/PR...) e 10 perderam os itens ortopédicos; em boa
+   parte deles a ANVISA é a do próprio produto ("possuir registro na ANVISA"), em outros a de outro item
+   do edital (o álcool gel de Quitandinha/PR, o raio-x de Rio Negro/PR) — a regra do usuário é pelo
+   edital.
 1. **Só material** — descarta itens de serviço (`materialOuServico !== 'M'`) e o material que é
    serviço: descrição que **abre** com instalação, higienização, reposição, substituição,
    serviço, calibração ("Instalação Split", "Reposição de gás para Split"), ou que contrata
