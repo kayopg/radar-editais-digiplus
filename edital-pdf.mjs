@@ -104,7 +104,9 @@ function nota(nome) {
 // para nada do zip ficar de fora.
 export const PARTES = ['Edital', 'Termo de Referência', 'Declarações', 'Ata', 'Contrato', 'Estudo Técnico Preliminar', 'Outros'];
 export function parteDoPacote(nome) {
-  const s = norm(String(nome).split('/').pop());
+  // (o sublinhado vale espaco: "1.201.896_-_TERMO_DE_REFERÊNCIA_-_14.133-2021.pdf"
+  // caia em "Outros", Parecis/RO, 03/12/2026)
+  const s = norm(String(nome).split('/').pop()).replace(/_+/g, ' ');
   if (/(?:^|[^a-z])etp(?:[^a-z]|$)|estudo tecnico/.test(s)) return 5;
   // so a palavra "ata": "Edital ... para Registro de Precos" e edital
   if (/(?:^|[^a-z])ata(?:[^a-z]|$)/.test(s)) return 3;

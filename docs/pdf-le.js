@@ -76,6 +76,185 @@
     return saida;
   }
 
+  // ------------------------------------------------------------ criptografia
+  // O PDF que abre sem senha, mas vem cifrado so para travar edicao ou copia
+  // ("Standard", senha de abrir vazia): o Termo de Referencia de Parecis/RO,
+  // pregao 038/2026, vem em AES-256 (V5 R6) e o leitor parava no primeiro fluxo
+  // ("falha ao descomprimir"); o robo nao lia o texto e o site entregava o ZIP
+  // em vez do PDF (usuario, 03/12/2026). Aqui cada texto e cada fluxo e
+  // decifrado na leitura, e o que sai copiado (extraiPaginas) ja vai limpo, sem
+  // /Encrypt. Cobre RC4 (40 a 128 bits), AES-128 e AES-256. PDF que pede senha
+  // para abrir continua dando erro.
+  var SUBTLE = typeof crypto !== "undefined" && crypto && crypto.subtle ? crypto.subtle : null;
+  var MD5_S = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
+  var MD5_K = [];
+  for (var ik = 0; ik < 64; ik++) MD5_K[ik] = Math.floor(Math.abs(Math.sin(ik + 1)) * 4294967296) | 0;
+  function md5(dados) {
+    var n = dados.length, tam = (((n + 8) >>> 6) + 1) * 64;
+    var m = new Uint8Array(tam);
+    m.set(dados); m[n] = 0x80;
+    var bits = n * 8, alto = Math.floor(bits / 4294967296);
+    for (var i = 0; i < 4; i++) { m[tam - 8 + i] = (bits >>> (8 * i)) & 0xFF; m[tam - 4 + i] = (alto >>> (8 * i)) & 0xFF; }
+    var a0 = 0x67452301, b0 = 0xefcdab89 | 0, c0 = 0x98badcfe | 0, d0 = 0x10325476;
+    var w = new Int32Array(16);
+    for (var off = 0; off < tam; off += 64) {
+      for (var j = 0; j < 16; j++) w[j] = m[off + 4 * j] | (m[off + 4 * j + 1] << 8) | (m[off + 4 * j + 2] << 16) | (m[off + 4 * j + 3] << 24);
+      var A = a0, B = b0, C = c0, D = d0;
+      for (var k = 0; k < 64; k++) {
+        var F, g;
+        if (k < 16) { F = (B & C) | (~B & D); g = k; }
+        else if (k < 32) { F = (D & B) | (~D & C); g = (5 * k + 1) & 15; }
+        else if (k < 48) { F = B ^ C ^ D; g = (3 * k + 5) & 15; }
+        else { F = C ^ (B | ~D); g = (7 * k) & 15; }
+        var s = MD5_S[(k >> 4) * 4 + (k & 3)];
+        var x = (A + F + MD5_K[k] + w[g]) | 0;
+        A = D; D = C; C = B;
+        B = (B + ((x << s) | (x >>> (32 - s)))) | 0;
+      }
+      a0 = (a0 + A) | 0; b0 = (b0 + B) | 0; c0 = (c0 + C) | 0; d0 = (d0 + D) | 0;
+    }
+    var out = new Uint8Array(16), r = [a0, b0, c0, d0];
+    for (var q = 0; q < 16; q++) out[q] = (r[q >> 2] >>> (8 * (q & 3))) & 0xFF;
+    return out;
+  }
+  function rc4(chave, dados) {
+    var st = new Uint8Array(256), i, j = 0, t;
+    for (i = 0; i < 256; i++) st[i] = i;
+    for (i = 0; i < 256; i++) { j = (j + st[i] + chave[i % chave.length]) & 255; t = st[i]; st[i] = st[j]; st[j] = t; }
+    var out = new Uint8Array(dados.length);
+    i = 0; j = 0;
+    for (var k = 0; k < dados.length; k++) {
+      i = (i + 1) & 255; j = (j + st[i]) & 255; t = st[i]; st[i] = st[j]; st[j] = t;
+      out[k] = dados[k] ^ st[(st[i] + st[j]) & 255];
+    }
+    return out;
+  }
+  function junta() {
+    var tot = 0, i;
+    for (i = 0; i < arguments.length; i++) tot += arguments[i].length;
+    var o = new Uint8Array(tot), p = 0;
+    for (i = 0; i < arguments.length; i++) { o.set(arguments[i], p); p += arguments[i].length; }
+    return o;
+  }
+  function igual(a, b) {
+    if (a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  }
+  var bytesDe = v => (v && v.__str ? v.__str : new Uint8Array(0));
+  async function sha(nome, dados) { return new Uint8Array(await SUBTLE.digest(nome, dados)); }
+  var chavesAes = {};
+  async function chaveAes(k) {
+    var id = Array.prototype.join.call(k, ",");
+    if (!chavesAes[id]) chavesAes[id] = await SUBTLE.importKey("raw", k, { name: "AES-CBC" }, false, ["encrypt", "decrypt"]);
+    return chavesAes[id];
+  }
+  // AES-CBC sem preenchimento (o WebCrypto so conhece o PKCS#7): cifrar e jogar
+  // fora o bloco de preenchimento; decifrar com um bloco a mais, montado para
+  // decifrar em preenchimento valido.
+  async function aesCifraCru(k, iv, dados) {
+    var c = new Uint8Array(await SUBTLE.encrypt({ name: "AES-CBC", iv: iv }, await chaveAes(k), dados));
+    return c.subarray(0, dados.length);
+  }
+  async function aesDecifraCru(k, iv, dados) {
+    var ck = await chaveAes(k);
+    var pad = new Uint8Array(16).fill(16);
+    var extra = new Uint8Array(await SUBTLE.encrypt({ name: "AES-CBC", iv: dados.subarray(dados.length - 16) }, ck, pad)).subarray(0, 16);
+    return new Uint8Array(await SUBTLE.decrypt({ name: "AES-CBC", iv: iv }, ck, junta(dados, extra)));
+  }
+  // Algoritmo 2.B da ISO 32000-2 (R6)
+  async function hash2B(senha, sal, extra) {
+    var k = await sha("SHA-256", junta(senha, sal, extra)), e = new Uint8Array([0]), i = 0;
+    while (i < 64 || e[e.length - 1] > i - 32) {
+      var bloco = junta(senha, k, extra), k1 = new Uint8Array(bloco.length * 64);
+      for (var j = 0; j < 64; j++) k1.set(bloco, j * bloco.length);
+      e = await aesCifraCru(k.subarray(0, 16), k.subarray(16, 32), k1);
+      var soma = 0;
+      for (var q = 0; q < 16; q++) soma += e[q];
+      k = await sha(["SHA-256", "SHA-384", "SHA-512"][soma % 3], e);
+      i++;
+    }
+    return k.subarray(0, 32);
+  }
+  var PREENCHE = Uint8Array.from([0x28, 0xBF, 0x4E, 0x5E, 0x4E, 0x75, 0x8A, 0x41, 0x64, 0x00, 0x4E, 0x56, 0xFF, 0xFA, 0x01, 0x08,
+                                  0x2E, 0x2E, 0x00, 0xB6, 0xD0, 0x68, 0x3E, 0x80, 0x2F, 0x0C, 0xA9, 0xFE, 0x64, 0x53, 0x69, 0x7A]);
+  async function preparaCripto(enc, trailer) {
+    var d = enc.__dict;
+    if (!ehNome(d.Filter) || d.Filter.__nome !== "Standard") throw new Error("PDF protegido por certificado");
+    if (!SUBTLE) throw new Error("PDF cifrado e sem WebCrypto para abrir");
+    var V = Number(d.V || 0), R = Number(d.R || 2), O = bytesDe(d.O), U = bytesDe(d.U);
+    var stm = "RC4", str = "RC4";
+    if (V >= 4) {
+      var cf = ehDict(d.CF) ? d.CF.__dict : {};
+      var metodo = function (nome) {
+        var n = ehNome(nome) ? nome.__nome : "Identity";
+        var f = n !== "Identity" && ehDict(cf[n]) ? cf[n].__dict : {};
+        var cfm = ehNome(f.CFM) ? f.CFM.__nome : "None";
+        return cfm === "AESV2" || cfm === "AESV3" ? "AES" : cfm === "V2" ? "RC4" : null;
+      };
+      stm = metodo(d.StmF); str = metodo(d.StrF);
+    }
+    var vazio = new Uint8Array(0), chave;
+    if (R >= 5) {
+      var h = R === 5 ? function (sal) { return sha("SHA-256", sal); } : function (sal) { return hash2B(vazio, sal, vazio); };
+      if (!igual((await h(U.subarray(32, 40))).subarray(0, 32), U.subarray(0, 32))) throw new Error("PDF protegido por senha");
+      chave = await aesDecifraCru((await h(U.subarray(40, 48))).subarray(0, 32), new Uint8Array(16), bytesDe(d.UE).subarray(0, 32));
+    } else {
+      var n = R === 2 ? 5 : Math.floor(Number(d.Length || 40) / 8);
+      var P = Number(d.P) | 0;
+      var id0 = Array.isArray(trailer.ID) ? bytesDe(trailer.ID[0]) : vazio;
+      var semMeta = R >= 4 && d.EncryptMetadata === false;
+      var hs = md5(junta(PREENCHE, O.subarray(0, 32), Uint8Array.from([P & 255, (P >> 8) & 255, (P >> 16) & 255, (P >>> 24) & 255]),
+                         id0, semMeta ? Uint8Array.from([255, 255, 255, 255]) : vazio));
+      if (R >= 3) for (var i = 0; i < 50; i++) hs = md5(hs.subarray(0, n));
+      chave = hs.subarray(0, n);
+      var ok;
+      if (R === 2) ok = igual(rc4(chave, PREENCHE), U.subarray(0, 32));
+      else {
+        var x = rc4(chave, md5(junta(PREENCHE, id0)));
+        for (var j = 1; j <= 19; j++) { var kj = new Uint8Array(chave.length); for (var c = 0; c < kj.length; c++) kj[c] = chave[c] ^ j; x = rc4(kj, x); }
+        ok = igual(x.subarray(0, 16), U.subarray(0, 16));
+      }
+      if (!ok) throw new Error("PDF protegido por senha");
+    }
+    return { chave: chave, R: R, stm: stm, str: str, semMeta: d.EncryptMetadata === false };
+  }
+  async function decifraBytes(cr, metodo, dados, num, gen) {
+    if (!metodo || !dados || !dados.length) return dados;
+    var k = cr.chave;
+    if (cr.R < 5) k = md5(junta(cr.chave, Uint8Array.from([num & 255, (num >> 8) & 255, (num >> 16) & 255, gen & 255, (gen >> 8) & 255]),
+                                metodo === "AES" ? Uint8Array.from([0x73, 0x41, 0x6C, 0x54]) : new Uint8Array(0)))
+                        .subarray(0, Math.min(cr.chave.length + 5, 16));
+    if (metodo === "RC4") return rc4(k, dados);
+    if (dados.length < 32) return dados.length === 16 ? new Uint8Array(0) : dados;
+    var iv = dados.subarray(0, 16), corpo = dados.subarray(16);
+    try { return new Uint8Array(await SUBTLE.decrypt({ name: "AES-CBC", iv: iv }, await chaveAes(k), corpo)); }
+    catch (e) {
+      if (corpo.length % 16) throw new Error("fluxo cifrado com tamanho errado");
+      return await aesDecifraCru(k, iv, corpo);      // preenchimento fora do padrao: fica como veio
+    }
+  }
+  async function decifraValor(cr, v, num, gen) {
+    if (v && v.__str) return { __str: await decifraBytes(cr, cr.str, v.__str, num, gen) };
+    if (Array.isArray(v)) {
+      var a = [];
+      for (var i = 0; i < v.length; i++) a.push(await decifraValor(cr, v[i], num, gen));
+      return a;
+    }
+    if (v && v.__fluxo) {
+      var tipo = ehNome(v.dict.__dict.Type) ? v.dict.__dict.Type.__nome : "";
+      if (tipo === "XRef") return v;                 // o xref nunca e cifrado
+      return { __fluxo: true, dict: await decifraValor(cr, v.dict, num, gen),
+               bruto: tipo === "Metadata" && cr.semMeta ? v.bruto : await decifraBytes(cr, cr.stm, v.bruto, num, gen) };
+    }
+    if (ehDict(v)) {
+      var m = {};
+      for (var c in v.__dict) m[c] = await decifraValor(cr, v.__dict[c], num, gen);
+      return Dict(m);
+    }
+    return v;
+  }
+
   // ------------------------------------------------------------------- tipos
   // nome -> {nome}   ref -> {num, gen}   fluxo -> {dict, bruto}
   function Nome(n) { return { __nome: n }; }
@@ -293,14 +472,14 @@
     }
 
     // ---- lê o fluxo bruto logo depois do dicionário
-    function leFluxoBruto(buf, parser, dict) {
+    function leFluxoBruto(buf, parser, dict, lenResolvido) {
       parser.pulaBranco();
       if (latin1(buf, parser.i, parser.i + 6) !== "stream") return null;
       parser.i += 6;
       if (buf[parser.i] === 13) parser.i++;
       if (buf[parser.i] === 10) parser.i++;
       var ini = parser.i;
-      var len = dict.__dict.Length;
+      var len = typeof lenResolvido === "number" ? lenResolvido : dict.__dict.Length;
       if (ehRef(len)) len = null;                    // resolvido depois; usa endstream
       if (typeof len === "number" && ini + len <= buf.length) {
         var fimTeste = latin1(buf, ini + len, ini + len + 20);
@@ -348,13 +527,16 @@
       var v = null;
       if (loc.off !== undefined) {
         var p = new Parser(b, loc.off);
-        p.palavra(); p.palavra();
+        p.palavra();
+        var gen = parseInt(p.palavra(), 10) || 0;
         if (p.palavra() !== "obj") { return (cache[num] = null); }
         v = p.valor();
         if (ehDict(v)) {
-          var raw = leFluxoBruto(b, p, v);
+          var raw = leFluxoBruto(b, p, v, await comprimento(v));
           if (raw) v = { __fluxo: true, dict: v, bruto: raw };
         }
+        // (o objeto de dentro de um object stream ja sai limpo com ele)
+        if (cripto && num !== numEncrypt) v = await decifraValor(cripto, v, num, gen);
       } else {
         var lista = objStmCache[loc.stm];
         if (!lista) {
@@ -369,10 +551,13 @@
       var loc = mapa[num];
       if (!loc || loc.off === undefined) return {};
       var p = new Parser(b, loc.off);
-      p.palavra(); p.palavra(); p.palavra();
+      p.palavra();
+      var gen = parseInt(p.palavra(), 10) || 0;
+      p.palavra();
       var d = p.valor();
       if (!ehDict(d)) return {};
-      var raw = leFluxoBruto(b, p, d);
+      var raw = leFluxoBruto(b, p, d, await comprimento(d));
+      if (cripto && raw) raw = await decifraBytes(cripto, cripto.stm, raw, num, gen);
       var dados = await decodifica(raw, d, num);
       var n = Number(await resolve(d.__dict.N) || 0);
       var first = Number(await resolve(d.__dict.First) || 0);
@@ -394,6 +579,21 @@
       var n = 0;
       while (ehRef(v) && n++ < 32) v = await obj(v.num);
       return v;
+    }
+    // O /Length em referencia: no fluxo cifrado o "endstream" nao basta, porque
+    // o recuo do fim de linha pode comer o ultimo byte do dado.
+    async function comprimento(dict) {
+      var len = dict.__dict.Length;
+      if (!ehRef(len)) return undefined;
+      var r = await resolve(len);
+      return typeof r === "number" ? r : undefined;
+    }
+
+    // ---- PDF cifrado com a senha de abrir vazia
+    var cripto = null, numEncrypt = ehRef(trailer.Encrypt) ? trailer.Encrypt.num : -1;
+    if (trailer.Encrypt !== undefined) {
+      var enc = await resolve(trailer.Encrypt);
+      if (ehDict(enc)) cripto = await preparaCripto(enc, trailer);
     }
 
     // ---- árvore de páginas, já com os atributos herdados
