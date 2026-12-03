@@ -1311,6 +1311,21 @@ function timbresDoEdital(texto) {
     // de Sao Bento/PR.
     while (seq.length && seq[0] === '#') seq.shift();
     while (seq.length && seq[seq.length - 1] === '#') seq.pop();
+    // A coluna da unidade com a quantidade ("UN 10") fecha a linha da tabela:
+    // o que vem antes dela e o fim do item, nao o timbre. Em Aguas de Lindoia/SP
+    // (edital 52) varias folhas viram logo depois de "...GARANTIA MINIMA DE 12
+    // MESES. UN 10", a borda esquerda crescia sobre isso, e o item 2 perdia a
+    // garantia e ficava aberto em "INMETRO E" (usuario, 03/12/2026: "descritivos
+    // incorretos"). Antes do primeiro sinal de timbre, o timbre comeca nela: as
+    // colunas continuam saindo com o rodape ("UN 100,0000 Assinado por...",
+    // Viamao/RS; "UND 1,00 ... Rua Moises Lupion", Palmital/PR), o texto do item fica.
+    if (!cabecalho) {
+      const s0 = seq.findIndex((w, k) => SINAL_DE_TIMBRE.test(seq.slice(k, k + 4).join(' ')));
+      let corte = -1;
+      for (let k = 0; k < (s0 < 0 ? seq.length - 1 : s0); k++)
+        if (/^(?:un|und|unid|unidade|unidades|pc|pç|pca|peça|peca|cx|kit|par)$/.test(seq[k]) && seq[k + 1] === '#') corte = k;
+      if (corte > 0) seq.splice(0, corte);
+    }
     if (seq.length < 5) continue;
     // Timbre de verdade junta varios sinais — endereco, CEP, telefone, site —
     // num trecho curto. Sequencia comprida com um sinal so e texto repetido que
