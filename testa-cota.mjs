@@ -48,6 +48,10 @@ const CASOS = [
     [[1, 'Split', 30, 'UN', 2500, 'S', split], [2, 'Split', 10, 'UN', 3100, 'E', split]], '', {}],
   ['exclusivo do PNCP sozinho nao e cota',
     [[7, 'Split', 10, 'UN', 2500, 'E', split]], '', {}],
+  ['Severinia/SP: 18.000 e 24.000 BTUs com o mesmo texto e preco a menos de 1%',
+    [[5, 'Split 18', 105, 'UND', 4728.75, 'S', split.replace('12.000', '18.000')], [6, 'Split 24', 21, 'UND', 4764.58, 'S', split.replace('12.000', '24.000')],
+     [14, 'Split 18', 34, 'UND', 4728.75, 'E', split.replace('12.000', '18.000')], [15, 'Split 24', 7, 'UND', 4764.58, 'E', split.replace('12.000', '24.000')]], '',
+    { 5: 'P:14', 6: 'P:15', 14: 'R:5', 15: 'R:6' }],
 ];
 
 let erros = 0;

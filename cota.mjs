@@ -77,10 +77,20 @@ export function marcaCotas(itens, corpo = '') {
     if (mesmoPreco && parecido(a.p, b.p)) { a.pares.push(b); b.pares.push(a); }
   }
   const falaNoCorpo = FALA_DE_COTA.test(corpo);
+  // O item com mais de um gemeo e ambiguo e fica sem par — menos quando so UM deles
+  // tem o mesmo texto e o mesmo preco, ao centavo: os ares de 18.000 e de 24.000
+  // BTUs de Severinia/SP (edital 40) diferem so na capacidade e custam R$ 4.728,75 e
+  // R$ 4.764,58, e o 5 tinha tres gemeos (o 14, sua cota reservada, e o 6 e o 15);
+  // o card mostrava "—" no lugar de "Cota principal" (usuario, 03/12/2026).
+  const gemeo = c => {
+    if (c.pares.length === 1) return c.pares[0];
+    const exatos = c.pares.filter(d => Math.abs(d.preco - c.preco) <= 0.005 && d.p.join(' ') === c.p.join(' '));
+    return exatos.length === 1 ? exatos[0] : null;
+  };
   for (const c of cand) {
-    // o item com mais de um gemeo e ambiguo: fica sem par
-    if (c.pares.length !== 1 || c.pares[0].pares.length !== 1 || marcas.has(+c.x[0])) continue;
-    const [a, b] = +c.x[2] >= +c.pares[0].x[2] ? [c.x, c.pares[0].x] : [c.pares[0].x, c.x];
+    const g = gemeo(c);
+    if (!g || gemeo(g) !== c || marcas.has(+c.x[0])) continue;
+    const [a, b] = +c.x[2] >= +g.x[2] ? [c.x, g.x] : [g.x, c.x];
     const qa = +a[2] || 0, qb = +b[2] || 0;
     if (!qb || qa === qb) continue;
     const parte = qb / (qa + qb);
