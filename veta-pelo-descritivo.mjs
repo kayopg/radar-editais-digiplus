@@ -138,8 +138,42 @@ const ABRE_FORA_DO_RADAR = /^[^a-z]*(?:ventilador\s*\/\s*|ventilador\s+(?=exaust
 // "conexão wifi, função SmartThings" (Davinopolis/GO). O "Wi-Fi opcional", "com ou
 // sem Wi-Fi" e o "não é obrigatório" ficam. Em edital por lote, o aparelho fica em
 // cinza no lote.
-// (Desde 26/11/2026 o Wi-Fi VOLTOU: "agora cotamos ar condicionado com conectividade wi-fi".)
+// (De 26/11/2026 a 03/12/2026 o Wi-Fi valeu para todos: "agora cotamos ar condicionado com
+// conectividade wi-fi". Desde 04/12/2026 so nestas capacidades — usuario: "ar condicionado com
+// wi-fi, cotamos apenas de 18000btu, 24000btu, 30000btu e 36000btu. Fora isso, continua na mesma
+// regra de antes": o de 9.000, 12.000, 48.000, 60.000 BTUs que exige Wi-Fi sai, como saia ate
+// 26/11; o que nao exige Wi-Fi fica como sempre. Sem a capacidade no texto, o item fica.)
 const AR_CONDICIONADO = /ar[- ]?condicionad|arcondicionad|condicionador(?:es)? de ar|\bsplit\b|piso[ /-]?teto|cassete|hi[- ]?wall/;
+const WIFI = /wi[\s-]?fi\b|\bwifi\b/;
+// (e o "Wi-Fi Integrado Não" da ficha do produto, Blumenau/SC, edital 495)
+const WIFI_OPCIONAL = /(?:opcional|opcionalmente|desejavel|preferencialmente|nao (?:e |sera |sendo )?(?:obrigatori|necessari|exigid)|dispensad|com ou sem)[^.;]{0,40}(?:wi[\s-]?fi\b|\bwifi\b)|(?:wi[\s-]?fi\b|\bwifi\b)[^.;]{0,30}(?:opcional|desejavel|nao (?:e |sera )?obrigatori|se houver|quando disponivel)|(?:wi[\s-]?fi\b|\bwifi\b)(?:\s+integrado)?\s*:?\s*nao\b/;
+const pedeWifi = t => WIFI.test(t) && !WIFI_OPCIONAL.test(t);
+const BTUS_COM_WIFI = new Set([18000, 24000, 30000, 36000]);
+// A capacidade do aparelho: "18.000 BTU/h", "18000BTUS", "18 mil BTUs", "18K BTU",
+// "Quantidade de BTUs 48000". Vale a do descritivo quando ele so traz uma; com
+// mais de uma ("mesmas caracteristicas do item 01, com 18.000 BTU/h"), a do rotulo
+// do PNCP; o rotulo do catalogo pode trazer outra (Blumenau/SC, edital 495: 60.000
+// no catalogo e 48000 no termo).
+const btusDe = t => {
+  const out = [];
+  const num = s => /mil|k/.test(s) ? parseInt(s, 10) * 1000 : +s.replace(/[.,]/g, '');
+  for (const m of String(t).matchAll(/(?:^|[^\d.,])(\d{1,3}(?:[.,]\d{3})+|\d{4,6}|\d{1,3}\s*(?:mil|k))\s*(?:btu|btus|btu's)\b|\bbtu'?s?(?:\/h)?\s*(?:de\s*)?:?\s*(\d{1,3}(?:[.,]\d{3})+|\d{4,6})(?![\d.,]*\d)/g)) {
+    const v = num(m[1] || m[2]);
+    if (v >= 5000 && v <= 200000) out.push(v);
+  }
+  return out;
+};
+const capacidadeBtu = (rotulo, d) => {
+  const doTexto = [...new Set(btusDe(d))];
+  if (doTexto.length === 1) return doTexto[0];
+  const doRotulo = btusDe(rotulo);
+  return doRotulo.length ? doRotulo[0] : (doTexto[0] ?? null);
+};
+const wifiForaDaFaixa = (rotulo, d) => {
+  if (!pedeWifi(d + ' ' + rotulo)) return false;
+  const btu = capacidadeBtu(rotulo, d);
+  return btu !== null && !BTUS_COM_WIFI.has(btu);
+};
 // O ar-condicionado que exige a condensadora de caixa, com descarga HORIZONTAL (frontal) ou
 // quadrada (usuario, 26/11/2026: "nao cotamos mais ar condicionado com a caixa condensadora
 // quadrada/horizontal"): "unidade condensadora: descarga horizontal (frontal). vedada condensadora
@@ -566,6 +600,7 @@ for (const e of dados.editais) {
       // PCE 44, 27/10/2026). A varredura ja nao o pega; aqui sai o que entrou antes.
       || (!termoMaisCedo(norm(it[3])) && !termoMaisCedo(d) && 'nenhum produto do radar, so o uso')
       || (it[0] === 'CL' && AR_CONDICIONADO.test(norm(it[3]) + ' ' + d.slice(0, 300)) && pedeCondensadoraHorizontal(d + ' ' + norm(it[3])) && 'ar-condicionado com condensadora horizontal/quadrada')
+      || (it[0] === 'CL' && AR_CONDICIONADO.test(norm(it[3]) + ' ' + d.slice(0, 300)) && wifiForaDaFaixa(norm(it[3]), d) && 'ar-condicionado com Wi-Fi fora de 18.000, 24.000, 30.000 e 36.000 BTUs')
       // o "UMIDIFICADOR" sem mais nada no edital de oxigenio medicinal e o frasco
       // do fluxometro, nao o umidificador de ambiente (Campina da Lagoa/PR,
       // edital 108, item 6, 21/10/2026: "RECARGA DE OXIGENIO MEDICINAL COM

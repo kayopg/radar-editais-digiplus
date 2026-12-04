@@ -327,7 +327,12 @@ Sem eles cerca de 60% da lista é lixo. Aplicados nesta ordem, dentro do `varred
    "unidade condensadora com descarga horizontal", TRE-SC; "unidade externa com descarga horizontal",
    Santiago/RS; o que aceita "descarga horizontal ou vertical" fica, JFSC; em edital por lote fica em
    cinza) — e o ar-condicionado com Wi-Fi, tirado de 22/10 a 26/11/2026, voltou ("agora cotamos ar
-   condicionado com conectividade wi-fi"),
+   condicionado com conectividade wi-fi"), e desde 04/12/2026 só nas capacidades de 18.000, 24.000,
+   30.000 e 36.000 BTUs (usuário: "ar condicionado com wi-fi, cotamos apenas de 18000btu, 24000btu,
+   30000btu e 36000btu. Fora isso, continua na mesma regra de antes"): o que exige Wi-Fi em outra
+   capacidade sai (os dois piso-teto de 60.000 BTUs de Tupãssi/PR, edital 15; o de 24.000 do mesmo
+   edital fica); Wi-Fi opcional, "com ou sem" e "Wi-Fi Integrado Não" (Blumenau/SC) não contam, e
+   sem a capacidade no texto o item fica,
    a torneira na frente do nome ("TORNEIRA PARA TANQUE E MÁQUINA DE LAVAR", Campos Novos/SC, 22/10/2026; o
    "BEBEDOURO INDUSTRIAL 4 TORNEIRAS" fica), a passadeira a vapor (22/10/2026), o estabilizador de tensão (27/10/2026, Panambi/RS: entrava pelos "refrigeradores" que ele protege), o utensílio que só cita o aparelho como uso, "podendo ser usado em lava louças e microondas" (canecas, potes, pratos e xícaras de Carazinho/RS, 27/10/2026), a bancada ou mesa com pia (23/10/2026: "bancada com pia não cotamos", Goioerê/PR; a mesa de trabalho "com cuba", sem pia, fica), o item comprado em horas
    (serviço: as "BALANÇAS mecânicas", 100 horas de manutenção, Lunardelli/PR) e o contrato de "serviços
