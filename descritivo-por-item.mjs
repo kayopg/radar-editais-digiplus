@@ -1950,8 +1950,38 @@ function serve(rotulo, t, confirmado) {
   return grande && !comecaNoMeio(t) && !AINDA_SUJO.test(t) && falaDoMesmoProduto(rotulo, t);
 }
 
+// A grafia que o EDITAL usa, no rotulo do PNCP que escreve outra: "Microondas 25
+// litros" no PNCP e "92 Micro-ondas Forno micro-ondas com capacidade minima de 25
+// litros..." no termo (Tiete/SP, edital 82, 04/12/2026). Nenhuma via achava a linha
+// — a ancora procura a frase, a proximidade so separa o hifen no texto e a via do
+// numero procura "microondas" —, e a celula do item 91 seguia pelo 92 inteiro, que
+// ficava com o texto do PNCP. O rotulo passa a ser escrito como o edital escreve,
+// e so quando a grafia dele nao aparece em lugar nenhum do texto.
+const GRAFIAS = [/\bmicro[\s-]?ondas\b/gi];
+function naGrafiaDoEdital(itens, plano) {
+  return itens.map(it => {
+    let r = String(it[1] ?? '');
+    for (const re of GRAFIAS) {
+      const minhas = [...new Set((r.match(re) || []).map(normIgual))];
+      if (!minhas.length || minhas.some(x => plano.includes(x))) continue;
+      const conta = new Map();
+      for (const m of plano.matchAll(re)) conta.set(m[0], (conta.get(m[0]) || 0) + 1);
+      const doEdital = [...conta].sort((a, b) => b[1] - a[1])[0];
+      if (doEdital) r = r.replace(re, doEdital[0]);
+    }
+    if (r === String(it[1] ?? '')) return it;
+    const copia = [...it];
+    copia[1] = r;
+    return copia;
+  });
+}
+
+// A linha da tabela de precos: o nome, a quantidade, o preco unitario e o total.
+const LINHA_SO_DE_PRECO = /^[^:;•\n]{3,80}?\s\d{1,6}\s+(?:R\$\s*)?\d{1,3}(?:\.\d{3})*,\d{2}\s+(?:R\$\s*)?\d{1,3}(?:\.\d{3})*,\d{2}(?=\s|$)/;
+
 function descritivosPorItem(secoes, itens) {
   const plano = normIgual(secoes);
+  itens = naGrafiaDoEdital(itens, plano);
 
   // Uma mencao solta a "LOTE 9" numa clausula nao faz o edital ser por lote —
   // tres lotes distintos, sim.
@@ -2928,10 +2958,17 @@ function descritivosPorItem(secoes, itens) {
       // (e vice-versa). So desempata: em Serrana/SP o ar de 48.000 BTUs comum e
       // o inverter tem o mesmo rotulo fora essa palavra, os dois pegavam a
       // linha do inverter, a mais longa, e o conflito deixava os dois vazios.
+      // E meio ponto contra a LINHA DA TABELA DE PRECOS, sem especificacao nenhuma:
+      // "94 Tanquinho de Lavar Roupas 10 635,40 6.354,00 VALORES GLOBAIS INFORMADOS NO
+      // MAPA DE PRECOS..." (Tiete/SP, edital 82, 04/12/2026). Confirmada pelo numero
+      // como a linha do termo, "94 Tanquinho de Lavar Roupas Lavadora semiautomatica
+      // com capacidade minima de 10 kg...", empatava com ela e ganhava pelo tamanho,
+      // que ali e o do texto do edital que vem depois da tabela. Tambem so desempata.
       const n = (serve(rotulo, t, confirmado) && !deOutro ? 1e6 : 0)
               + (confirmado ? 1e3 : 0)
               + alvo.filter(w => c.has(w)).reduce((s, w) => s + (ehNumero(w) ? PESO_NUMERO : 1), 0)
-              - (/inverter/i.test(t) !== /inverter/i.test(rotulo) ? 0.5 : 0);
+              - (/inverter/i.test(t) !== /inverter/i.test(rotulo) ? 0.5 : 0)
+              - (LINHA_SO_DE_PRECO.test(secoes.slice(posicoes[k], posicoes[k] + 160)) ? 0.5 : 0);
       // Desempate pelo CONTEUDO, sem contar espaco, e com o mesmo conteudo fica a
       // copia de menos espacos. Vicosa/MG publica o termo de referencia em dois
       // PDFs, e num deles o gerador poe espaco no meio da palavra: "c
@@ -4748,6 +4785,21 @@ function recortaEdital(e, v, secoes) {
       // (com os codigos e a folha antes, "431265 29464 | 38 Item Descricao
       // Catmat Codigo IPM Und Qtd R$ Unit R$ Total", Mercedes/PR)
       .replace(/(?:(?:\s+\d{4,})*\s+\|\s+\d{1,3})?\s(?:Item|Ordem)\s+(?:Produto\s+-\s+)?Descri[çc][ãa]o[\s\p{L}.\-–$]{5,160}?(?:Total|m[áa]xima)(?=\s|$)/u, ' ')
+      // e o "Nº Produto Descrição Técnica Quant." que a folha nova repete, com a
+      // quantidade da linha na frente, no fim e no meio da celula: "...ponteiras de
+      // borracha. 30 Nº Produto Descrição Técnica Quant." e "...termômetros digitais.
+      // 3 Nº Produto Descrição Técnica Quant. Sistema de drenagem..." (Tiete/SP,
+      // edital 82, 04/12/2026)
+      .replace(/(?:\s+\d{1,5})?\s+N[º°o]\.?\s+(?:Produto|Item)\s+Descri[çc][ãa]o(?:\s+T[ée]cnica)?\s+(?:Quant|Qtde?)\s?\.?(?=\s|$)/gu, ' ').trim()
+      // e a quantidade da ultima linha da tabela com o capitulo seguinte do termo:
+      // "...classificação energética conforme regulamentação vigente. 10 5.
+      // QUANTITATIVOS ESTIMADOS Os quantitativos máximos..." (Tiete/SP, edital 82,
+      // item 94, 04/12/2026). So com a quantidade do proprio item, e com a unidade
+      // que vier antes dela ("...INSTALAÇÃO INCLUSA. UNID 25 5. ALTERNATIVAS
+      // DISPONÍVEIS NO MERCADO...", São José do Cedro/SC, edital 207): o "UNID"
+      // sozinho no fim parecia texto cortado, e a outra copia que o "completava"
+      // era a da tabela de precos, com a "Soma:" e a justificativa.
+      .replace(Number.isInteger(+it[2]) && +it[2] > 0 ? new RegExp('(?:\\s+(?:UNIDADES?|Unidades?|unidades?|UNID|Unid|unid|UND|Und|und|UN|Un|un)\\.?)?\\s+0*' + (+it[2]) + '\\s+\\d{1,2}(?:\\.\\d{1,2})*\\.?\\s+[A-ZÀ-Ú]{4,}(?:,?\\s+(?:[A-ZÀ-Ú]{2,}|D[AEO]S?|E))+(?=\\s|$)[^]*$', 'u') : /$^/, '')
       // e o resto da planilha de proposta (22/10/2026): o codigo do sistema
       // "*CÓD INTERNO BETHA:" (Varginha/MG), "und 01 VALOR TOTAL" (Campo Largo/PR),
       // "UND 10 Emenda Municipal 1342/2026 ANEXO II DO" (Belo Horizonte/MG, edital
@@ -5492,6 +5544,24 @@ function recortaEdital(e, v, secoes) {
       const cabeca = antes.slice(m.index + m[0].length).trim();
       if (cabeca.length < 5 || cabeca.length > 80 || termoDaCategoria(normIgual(cabeca)) === -1) continue;
       it[6] = cabeca + ' ' + it[6];
+      cabecasRecuperadas++;
+    }
+    // E o NOME DO PRODUTO partido pelo recuo da marca. A tabela abre a linha com o
+    // numero, a coluna do produto e a especificacao, que repete o nome: "91
+    // Geladeira Duplex Refrigerador duplex frost free..." A marca, achada no
+    // "Refrigerador duplex" da especificacao, recuava so ate a ultima palavra da
+    // coluna, e o descritivo abria "Duplex Refrigerador duplex frost free...";
+    // "Cozinha Armário de cozinha..." no item 93 (Tiete/SP, edital 82, 04/12/2026).
+    // Volta o resto da coluna, entre o numero do item e o corte: ate quatro
+    // palavras, sem numero, a primeira em maiuscula e nenhuma de unidade.
+    for (const it of v.itens) {
+      if (!it[6] || it[9] || !/^\p{Lu}/u.test(it[6])) continue;
+      const n = +it[0], ini = plano.indexOf(it[6].slice(0, 40));
+      if (!n || ini < 0) continue;
+      const pal = '(?:\\p{Lu}\\p{Ll}+|d[aeo]s?|para|com|e)';
+      const m = new RegExp('(?:^|\\s)0*' + n + '\\s+(\\p{Lu}\\p{Ll}+(?:\\s+' + pal + '){0,3})\\s*$', 'u').exec(plano.slice(Math.max(0, ini - 60), ini));
+      if (!m || /\b(?:Unidades?|Und|Unid|Item|Lote|Grupo|Total|Valor)\b/i.test(m[1])) continue;
+      it[6] = m[1] + ' ' + it[6];
       cabecasRecuperadas++;
     }
   }
