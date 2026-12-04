@@ -3811,6 +3811,60 @@ function blocosComEspecificacao(plano) {
   return saida;
 }
 
+// A tabela "Item | Quant | Característica | Requisito mínimo exigido | Cadmat | Preço" do
+// modelo de edital da USP ("Aprovado pelo Parecer PG.P. nº 5018/2024"). Cada item e uma
+// tabela de caracteristica e requisito que atravessa folhas, aberta pelo numero, pela
+// quantidade e pelo "Tipo", com o codigo do catalogo e o preco no meio da primeira
+// linha: "Item Quant Característica Requisito mínimo exigido Cadmat Preço 04 05 Tipo
+// Refrigerador duplex, com compartimento refrigerador e congelador 624264 R$ 2.745,49
+// Sistema de degelo Frost Free...". A folha seguinte repete o cabecalho sem o numero,
+// e a leitura do PDF as vezes embaralha o cabecalho ("Característica Requisito mínimo
+// exigido Item 03 Quant 02 Cadmat 636747 Preço Tipo Cooktop elétrico, de bancada R$
+// 908,80 Tecnologia..."). O recorte achava a primeira linha e seguia pelas tabelas
+// seguintes: o cooktop do item 3 levava o refrigerador do 4, e o 4, o 5 e o 6 ficavam
+// com o texto do PNCP (FOB, Bauru/SP, pregao 117/2026, 04/12/2026; usuario:
+// "descritivos incorretos").
+const CAB_CARACTERISTICA = String.raw`Caracter[íi]stica\s+Requisito\s+(?:m[íi]nimo\s+)?exigido`;
+const COD_CARACTERISTICA = String.raw`(?:Cadmat|Catmat|CATMAT|CADMAT)`;
+const ABRE_CARACTERISTICA = new RegExp(
+  String.raw`Item\s+Quant\.?\s+` + CAB_CARACTERISTICA + String.raw`\s+` + COD_CARACTERISTICA + String.raw`\s+Pre[çc]o\s+0*(\d{1,3})\s+\d{1,5}\s+(?=\p{Lu})`
+  + '|' + CAB_CARACTERISTICA + String.raw`\s+Item\s+0*(\d{1,3})\s+Quant\.?\s+\d{1,5}\s+` + COD_CARACTERISTICA + String.raw`\s+\d{5,7}\s+Pre[çc]o\s+(?=\p{Lu})`, 'gu');
+const SEGUE_CARACTERISTICA = new RegExp(String.raw`\s(?:Item\s+Quant\.?\s+` + CAB_CARACTERISTICA + String.raw`\s+` + COD_CARACTERISTICA + String.raw`\s+Pre[çc]o`
+  + '|' + CAB_CARACTERISTICA + String.raw`\s+Item\s+Quant\.?\s+` + COD_CARACTERISTICA + String.raw`\s+Pre[çc]o)(?=\s|$)`, 'gu');
+// o cabecalho e o rodape da folha do modelo: "EDITAL - PREGÃO ELETRÔNICO Nº 117/2026 - FOB
+// P á g i n a 25 | 50 Aprovado pelo Parecer PG.P. nº 5018/2024 (versão 13/03/2024) Edital de
+// Pregão – Bens e Serviços - Lei nº 14.133, de 2021 Documento assinado digitalmente - ..."
+const FOLHA_DO_MODELO_USP = /\s*(?:EDITAL\s+-\s+PREG[ÃA]O\s+ELETR[ÔO]NICO\s+N[º°o]\s*[\d./]+(?:\s+-\s+[A-Z]{2,15})?\s+)?P\s?á\s?g\s?i\s?n\s?a\s+\d{1,3}\s*\|\s*\d{1,3}\s+Aprovado\s+pelo\s+Parecer\s+PG\.P\.\s+n[º°]\s*[\d/]+\s+\(vers[ãa]o\s+[\d/]+\)\s+Edital\s+de\s+Preg[ãa]o\s+[–-]\s+Bens\s+e\s+Servi[çc]os\s+-\s+Lei\s+n[º°]\s*14\.133,\s+de\s+2021(?:\s+Documento\s+assinado\s+digitalmente\s+-\s+Por\s+favor,\s+verifique\s+o\s+HASH\s+de\s+autenticidade\s+na\s+p[áa]gina\s+\d{1,3}\s+deste\s+documento\.)?/g;
+function tabelaCaracteristica(plano) {
+  const cabecas = [...plano.matchAll(ABRE_CARACTERISTICA)].map(m => ({ n: +(m[1] || m[2]), ini: m.index, de: m.index + m[0].length }));
+  const seqs = [];
+  for (const c of cabecas) {
+    const atual = seqs[seqs.length - 1];
+    const ult = atual && atual[atual.length - 1];
+    if (c.n === 1) seqs.push([c]);
+    else if (ult && c.n > ult.n && c.n <= ult.n + 3) atual.push(c);
+  }
+  const seq = seqs.sort((a, b) => b.length - a.length)[0] || [];
+  if (seq.length < 3) return {};
+  const saida = {};
+  seq.forEach((c, i) => {
+    const prox = seq[i + 1];
+    let t = plano.slice(c.de, prox ? prox.ini : c.de + 8000).replace(FOLHA_DO_MODELO_USP, ' ').replace(SEGUE_CARACTERISTICA, ' ');
+    // a ultima fecha na clausula seguinte do termo ("1.1.1. Em caso de eventual
+    // divergência...") ou num titulo em maiusculas; sem nenhum dos dois, fica de fora
+    if (!prox) {
+      const fim = /\s\d{1,2}(?:\.\d{1,2}){1,3}\.\s+(?=\p{Lu})|\s\d{1,2}\.?\s+[A-ZÀ-Ú]{4,}\s+(?:[A-ZÀ-Ú]{1,3}\s+)?[A-ZÀ-Ú]{4,}/u.exec(t);
+      if (!fim) return;
+      t = t.slice(0, fim.index);
+    }
+    // o codigo do catalogo e o preco no meio da primeira linha
+    const cab = t.slice(0, 300).replace(/\s\d{5,7}\s+R\$\s*\d{1,3}(?:\.\d{3})*,\d{2}(?=\s|$)/, ' ').replace(/\s+R\$\s*\d{1,3}(?:\.\d{3})*,\d{2}(?=\s|$)/, ' ');
+    t = (cab + t.slice(300)).replace(/\s+/g, ' ').trim();
+    if (t.length >= 40) saida[c.n] = t;
+  });
+  return saida;
+}
+
 // A linha da tabela achada pelo fim dela, e nao pelo nome do produto.
 //
 // O recorte ancora o item pelas palavras do rotulo do PNCP, e quando o orgao
@@ -4481,7 +4535,8 @@ function recortaEdital(e, v, secoes) {
   // "Ventilador tipo: parede" 16 da EBSERH e uma longarina de espera.
   {
     // (e os blocos do termo de referencia, Santa Maria/RS, 09/10/2026)
-    const tabela = { ...tabelaEbserh(textoPlano), ...blocosComEspecificacao(textoPlano), ...(v.planilha || {}) };
+    // (e a tabela "Característica | Requisito mínimo exigido" do modelo da USP, 04/12/2026)
+    const tabela = { ...tabelaEbserh(textoPlano), ...blocosComEspecificacao(textoPlano), ...tabelaCaracteristica(textoPlano), ...(v.planilha || {}) };
     if (tabelaBate(tabela, v.itens)) for (const it of v.itens) {
       if (!tabela[it[0]] || !serve(it[1], tabela[it[0]], true)) continue;
       if (!it[6]) itensRicos++;
