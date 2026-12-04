@@ -5113,12 +5113,9 @@
         "qtd": 1,
         "valor": 608.89,
         "valorEdital": 1022,
-        "fonte": "Termo de referência dentro do edital (págs. 31 e 32 de 50), tabela do item 09: 01 unidade, Cadmat 613924, R$ 1.022,00. O PNCP cadastra o item 9 como \"Forno Microondas ... capacidade: 32\" a R$ 608,89 (o mesmo do item 5), e o termo diz que, na divergência com o catálogo do Compras.gov.br, prevalece o termo; o texto lido pelo robô parava na primeira folha do item; 04/12/2026",
+        "fonte": "Termo de referência dentro do edital (págs. 31 e 32 de 50), tabela do item 09: 01 unidade, Cadmat 613924, R$ 1.022,00. O PNCP cadastra o item 9 como \"Forno Microondas ... capacidade: 32\" a R$ 608,89 (o mesmo do item 5), e o termo diz que, na divergência com o catálogo do Compras.gov.br, prevalece o termo; o texto lido pelo robô parava na primeira folha do item; sem o aviso de conferir, a pedido do usuário (\"aqui esta o item 9\"); 04/12/2026",
         "texto": "Tipo Cooktop elétrico, de bancada. Número de bocas 02 zonas de aquecimento Tecnologia Por indução Tensão elétrica 110 V / 127 V Frequência 60 Hz Potência total Mínima de 1.800 W Potência por boca Uma zona com potência mínima de 1.200 W e outra com no mínimo 600 W Controle Painel touch ou botões, com regulagem independente de temperatura/potência para cada boca Tampo Vidro temperado ou cerâmico, resistente ao calor e de fácil limpeza Segurança Trava de segurança contra acionamento involuntário e proteção contra superaquecimento Indicadores Indicador luminoso de superfície quente ou funcionamento Instalação Kit de fixação/embutimento e manual de instalação em português Certificação Conformidade com a regulamentação de segurança aplicável do INMETRO Manual Manual de instalação, uso, limpeza e manutenção em português Estado do produto Novo, sem uso, sem avarias, acompanhado de nota fiscal Garantia Mínimo de 12 meses, contados do recebimento definitivo, sem prejuízo da garantia legal Assistência técnica Rede autorizada no território nacional"
       }
-    },
-    "avisos": {
-      "9": "O termo de referência descreve o item 09 como cooktop elétrico de 2 zonas a R$ 1.022,00, e o PNCP como forno micro-ondas de 32 litros a R$ 608,89 (04/12/2026)"
     }
   }
 }
