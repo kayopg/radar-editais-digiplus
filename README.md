@@ -367,7 +367,10 @@ Sem eles cerca de 60% da lista é lixo. Aplicados nesta ordem, dentro do `varred
    O aquecedor de **ambiente** continua, em "Outros" — menos o **halógeno**, que saiu em
    30/09/2026 (só na categoria dele: a "lâmpada halógena" do forno não derruba o forno).
    Nem o aquecedor de animais, a campânula de aviário e pocilga (IFC Rio do Sul, Blumenau/SC,
-   15/10/2026). E a lava-louças sai em qualquer categoria quando o texto do edital abre com
+   15/10/2026), nem, desde 07/12/2026, o aquecedor de **folhas de papel** (Nova Pádua/RS, edital 25;
+   usuário: "aquecedor de folhas nao cotamos") e o de água que o órgão chama só de "aquecedor a gás",
+   reconhecido pela vazão em L/min (Piên/PR, edital 91, item 3).
+   E a lava-louças sai em qualquer categoria quando o texto do edital abre com
    ela: o CEFET-MG (edital 335, item 39) cadastrou no PNCP com o catálogo de balança a
    "LAVA-LOUÇAS INDUSTRIAL TIPO CAPÔ" de R$ 50.902,50.
    A **lavadora de alta pressão** (lava-jato) saiu em 28/09/2026 e voltou em 08/10/2026, na

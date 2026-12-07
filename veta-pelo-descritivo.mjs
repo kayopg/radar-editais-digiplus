@@ -103,7 +103,7 @@ const VETO = {
     'lavadora extratora', 'lavadoura extratora', 'lavadora-extratora', 'lavadora/extratora', 'lavadora e extratora', 'maquina extratora', 'extratora de roupa', 'extratora industrial'],
   // o aquecedor halogeno saiu do radar (usuario, 30/09/2026); a mesma lista do
   // varredura.mjs (VETO_OT_HALOGENO), so na categoria dele
-  OT: ['halogen', 'alogen', ...lista('VETO_OT_ANIMAIS')],
+  OT: ['halogen', 'alogen', ...lista('VETO_OT_ANIMAIS'), ...lista('VETO_OT_FOLHAS'), ...lista('VETO_OT_AGUA')],
   // Em qualquer categoria: o item 16 da EBSERH Santa Maria/RS e "Ventilador
   // tipo: parede, potencia motor: 500" no catalogo e "Longarina de espera com
   // 03 (tres) lugares de assento" no anexo de descricao detalhada (18/09/2026).

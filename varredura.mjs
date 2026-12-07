@@ -1097,6 +1097,15 @@ const VETO_OT_HALOGENO = ['halogen','alogen'];
 // para suinocultura e avicultura" (IFC Rio do Sul, Blumenau/SC, edital 458, item 11,
 // 15/10/2026), o mesmo mercado da balanca veterinaria
 const VETO_OT_ANIMAIS = ['campanula','avicultura','suinocultura','pintinho','leitoes','aves e suinos','animais em criacao'];
+// e o aquecedor de FOLHAS de papel: "AQUECEDOR DE FOLHAS: EQUIPAMENTO ELETRICO PARA
+// AQUECIMENTO E SECAGEM DE FOLHAS DE PAPEL" (Nova Padua/RS, edital 25, item 7; usuario,
+// 07/12/2026: "aquecedor de folhas nao cotamos")
+const VETO_OT_FOLHAS = ['aquecedor de folha','aquecedor de papel','aquecedor para folha','aquecedor para papel','folhas de papel','secagem de folha','secagem de papel'];
+// e o aquecedor de AGUA que o orgao nao chama de "aquecedor de agua": "Aquecedor a gas,
+// bivolt, minimo 12L/min, incluso kit de instalacao" (Pien/PR, edital 91, item 3). O
+// aquecimento de agua saiu em 23/09/2026 (ver o VETO_ITEM), e a vazao em litros por
+// minuto diz que e de agua
+const VETO_OT_AGUA = ['l/min','litros/min','litros por min','lts/min','aquecimento de agua','aquecedor instantaneo'];
 
 // A VETO_GE_GRUPO, que separava o grupo gerador trifasico do portatil, durou um
 // dia: em 24/09/2026 o usuario tirou o gerador inteiro e a categoria GE saiu da
@@ -1547,6 +1556,7 @@ for (const o of cands) {
     if (cat === 'LV' && lavaLoucas(d)) continue;
     if (cat === 'OT' && VETO_OT_HALOGENO.some(v => d.includes(v))) continue;
     if (cat === 'OT' && VETO_OT_ANIMAIS.some(v => d.includes(v))) continue;
+    if (cat === 'OT' && (VETO_OT_FOLHAS.some(v => d.includes(v)) || VETO_OT_AGUA.some(v => d.includes(v)))) continue;
     if (!soBatedeira && !cotaNaUf(o.uf, d, '', true)) continue;
     if (cat === 'PR' && amassadeiraRapida(d)) continue;
     if (cat === 'PR' && chaleiraDeFogao(d)) continue;
