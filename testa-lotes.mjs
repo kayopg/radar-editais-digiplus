@@ -3,7 +3,7 @@
 // Uso: node testa-lotes.mjs   (sai com codigo 1 se algum caso falhar)
 import { lotesPelaTabelaDeGrupo, vendaPorLote, lotesPeloRotulo, lotesPelaColunaDoLote, lotesPelaLinhaComLote, lotesPorFaixa, lotesPorSecao,
   totaisPorLote, lotesPelosTotais, lotesLoteUnico, lotesPelaTabelaLoteItem, lotesPeloTextoDoItem, lotesPorFaixaDeItens, lotesPorSecaoComItem,
-  lotesPelaLinhaLoteNome, lotesUmItemPorLote, lotesPelaTabelaLoteItemNome, lotesPeloCabecalhoDoGrupo } from './lotes.mjs';
+  lotesPelaLinhaLoteNome, lotesUmItemPorLote, lotesPelaTabelaLoteItemNome, lotesPeloCabecalhoDoGrupo, lotesPelaColunaSoDoLote } from './lotes.mjs';
 
 // beneficio e quantidade de cada item, na ordem
 const itens = (...b) => b.map(([benef, qtd], k) => ({ n: k + 1, benef, qtd }));
@@ -92,6 +92,16 @@ const CASOS = [
     'LOTE ITEM DESCRICAO QTD UN VALOR 1 1 CALHA FLUORESCENTE SOBREPOR 50 PC 23,60 1.180,00 R$ 2.637,00 2 CALHA FLUORESCENTE 1 X 40W 50 PC 29,14 1.457,00 2 3 CANALETA PVC COM TAMPA 1500 BR 16,83 25.245,00 R$ 25.939,00 4 INTERUPTOR EMBUTIR 50 UN 13,88 694,00'), '1:1 2:1 3:2 4:2'],
   ['"divisao dos itens em grupos constitui a alternativa": e por grupo (Pelotas)', vendaPorLote('a analise realizada indicou que a divisao dos itens em grupos constitui a alternativa mais adequada') ? '1:1' : null, '1:1'],
   ['"por item" declarado mais vezes que um "por lote" de outro processo colado no PDF (Palmas): nao e', vendaPorLote('tipo de julgamento: menor preco por item. criterio de julgamento: menor preco por item. politica publica compra mercedes tipo: menor preco por lote objeto') ? 'sim' : null, null],
+  ['as caixas "( x) Por item ( ) por lote": nao e por lote (Itobi/SP)', vendaPorLote('criterio de julgamento menor preco (x) maior desconto ( ) ( x) por item ( ) por lote () global modo de disputa') ? 'sim' : null, null],
+  ['as caixas "( ) por item (x) por lote": e por lote', vendaPorLote('criterio de julgamento ( ) por item (x) por lote ( ) global') ? 'sim' : null, 'sim'],
+  ['capa por item, preambulo por lote e nenhum lote com numero: nao e (Bauru/SP)', vendaPorLote('criterio de julgamento: menor preco por item modo de disputa: aberto ... pregao eletronico, do tipo menor preco por lote, licitacao diferenciada ... item 1 - panela') ? 'sim' : null, null],
+  ['os dois declarados, com "lote 1" no texto: e por lote', vendaPorLote('criterio de julgamento: menor preco por item ... do tipo menor preco por lote ... lote 1 item descricao') ? 'sim' : null, 'sim'],
+  ['um produto por lote, tabela so com a coluna LOTE (Rio Azul/PR)', lotesPelaColunaSoDoLote([{ n: 1, rot: 'Bebedouro, Sem embalagem (AxLxP)' }, { n: 2, rot: 'Televisor led minimo 40 polegadas' }, { n: 3, rot: 'Forno micro-ondas. Caracteristicas' }],
+    'LOTE PRODUTO / SERVIÇO UNIDADE QTDE. MÉDIA ARITMÉTICA TOTAL 1 Bebedouro, Sem embalagem UND 8 785,13 6.281,04 2 Televisor led mínimo 40 polegadas UND 8 1.546,21 12.369,68 3 Forno micro-ondas. Características: UND 16 613,08 9.809,28'), '1:1 2:2 3:3'],
+  ['a mesma tabela com a coluna ITEM nao e um produto por lote', lotesPelaColunaSoDoLote([{ n: 1, rot: 'Bebedouro de coluna' }, { n: 2, rot: 'Televisor led' }, { n: 3, rot: 'Forno eletrico' }],
+    'LOTE DESCRIÇÃO ITEM QTD 1 Bebedouro de coluna 2 Televisor led 3 Forno eletrico'), null],
+  ['lote com varios produtos nao e um produto por lote', lotesPelaColunaSoDoLote([{ n: 1, rot: 'Ar condicionado split' }, { n: 2, rot: 'Cortina de ar' }, { n: 3, rot: 'Bomba de dreno' }],
+    'LOTE DESCRITIVO REDUÇÃO 01 ARES-CONDICIONADOS 0,5% 02 ACESSORIOS 0,5%'), null],
   ['"nao havera agrupamento dos itens em lotes": nao e',vendaPorLote('1.3. do agrupamento de itens em lotes nao havera agrupamento dos itens em lotes, sendo adotado') ? 'sim' : null, null],
 ];
 

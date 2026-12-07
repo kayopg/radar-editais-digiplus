@@ -255,7 +255,13 @@ Sem eles cerca de 60% da lista é lixo. Aplicados nesta ordem, dentro do `varred
    produto nosso (usuário, 07/10/2026). Exceção: o edital que o texto diz "por lote" e que a plataforma disputa por item, como o PNCP
    cadastra (cada item com o seu "Menor preço", sem grupo), vai na lista `POR_ITEM` do
    `veta-pelo-descritivo.mjs` e fica só com os itens do radar — Nova Laranjeiras/PR, PE 46/2026 (BLL), cuja tabela vem agrupada em
-   "Lote 001 - ELETRODOMESTICOS" (usuário, 19/11/2026: "o edital não é em Lote"). Desde 02/12/2026 o edital também é
+   "Lote 001 - ELETRODOMESTICOS" (usuário, 19/11/2026: "o edital não é em Lote"). Desde 07/12/2026 fica só com os itens do radar também o
+   edital de **um produto por lote**, com o lote no número do item (`umProdutoPorLote`): a tabela de Rio Azul/PR (127/2026) é "LOTE PRODUTO /
+   SERVIÇO UNIDADE QTDE.", 131 lotes de um produto, e o card mostrava 104 que não cotamos (usuário: "este edital nao é
+   em lote"); o que marca "( x ) Por item ( ) por lote" (Itobi/SP, 26/2026); e o que declara os dois jeitos sem citar
+   nenhum lote com número (Bauru/SP, 27/2027). E, fora do RS e de SC, sai a climatização do edital cujo objeto compra o
+   aparelho já instalado, sem a palavra "instalação" ("climatizadores instalados", Palotina/PR, 131/2026: `OBJ_INSTALADOS`).
+   Desde 02/12/2026 o edital também é
    por lote quando TODOS os itens do PNCP trazem o lote no nome ("LOTE 4 - SECADORA DE ROUPA - ...") e o texto não
    declara o julgamento por item (`declaraPorItem`): o texto de Pelotas/RS (edital 186/2026) sai ilegível do PDF (fonte
    sem mapa de caracteres), e o card perdia os lotes e o fogareiro do lote 5 (usuário: "e o edital é separado em lotes,

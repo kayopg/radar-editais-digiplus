@@ -20,13 +20,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { criaVetoItem, criaPosicaoDoTermo, OBJ_CONDICIONAL, instalavel, amassadeiraRapida, chaleiraDeFogao, lavaLoucas, criaCotaNaUf, MO_NA_FRENTE, batedeiraPlanetariaIndustrial, ehIndustrial, ehProdutoMedico, documentoSanitario } from './veto-item.mjs';
+import { criaVetoItem, criaPosicaoDoTermo, OBJ_CONDICIONAL, OBJ_INSTALADOS, instalavel, amassadeiraRapida, chaleiraDeFogao, lavaLoucas, criaCotaNaUf, MO_NA_FRENTE, batedeiraPlanetariaIndustrial, ehIndustrial, ehProdutoMedico, documentoSanitario } from './veto-item.mjs';
 import { limpaTextoPncp } from './texto-pncp.mjs';
 import { marcaCotas } from './cota.mjs';
 import { leVistas } from './datas-alteradas.mjs';
 import { disputaDepoisDoPrazo } from './data-do-edital.mjs';
 import { vendaPorLote, declaraPorItem, totaisPorLote, lotesPelosTotais, lotesPelaTabelaDeGrupo, lotesPeloRotulo, lotesPelaColunaDoLote, lotesPelaLinhaComLote, lotesPorFaixa, lotesPorSecao,
-  lotesLoteUnico, lotesPelaTabelaLoteItem, lotesPeloTextoDoItem, lotesPorFaixaDeItens, lotesPorSecaoComItem, lotesPelaLinhaLoteNome, lotesUmItemPorLote, lotesPelaTabelaLoteItemNome,
+  umProdutoPorLote, loteEOItem, lotesLoteUnico, lotesPelaTabelaLoteItem, lotesPeloTextoDoItem, lotesPorFaixaDeItens, lotesPorSecaoComItem, lotesPelaLinhaLoteNome, lotesUmItemPorLote, lotesPelaTabelaLoteItemNome,
   lotesPeloCabecalhoDoGrupo } from './lotes.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -522,6 +522,7 @@ for (const e of dados.editais) {
   // medico sai (02/12/2026; a varredura olha o PDF inteiro, aqui as secoes lidas)
   const sanitEdital = documentoSanitario(textoEdital);
   const instalaNoLote = !UF_INSTALA.has(e[C.uf]) && !POR_ITEM.has(e[C.path]) && vendaPorLote(textoEdital)
+    && !umProdutoPorLote((v.itens || []).map(x => ({ n: +x[0], rot: x[1] || '' })).sort((a, b) => a.n - b.n), textoEdital)
     && (v.itens || []).some(x => ITEM_DE_INSTALACAO.test(norm(x[1])));
   const instalaNoObjeto = !UF_INSTALA.has(e[C.uf]) && /instalacao|montagem/.test(objN)
     && (OBJ_CONDICIONAL.test(objN) || (/mobiliario|moveis/.test(objN) && /eletrodomestic|eletroportat/.test(objN)));
@@ -571,6 +572,7 @@ for (const e of dados.editais) {
     const termo = noCatalogo || (d && ((VETO[it[0]] || []).find(t => d.includes(t)) || VETO.TODAS.find(t => d.includes(t))
       || (!UF_INSTALA.has(e[C.uf]) && exigeInstalacao(d))
       || (instalaNoObjeto && instalavel(norm(it[3]), it[0]) && 'instalacao quando necessaria, e o aparelho se instala')
+      || (!UF_INSTALA.has(e[C.uf]) && ['CL', 'CX'].includes(it[0]) && OBJ_INSTALADOS.test(objN) && 'o objeto compra o aparelho instalado')
       || (instalaNoLote && instalavel(norm(it[3]), it[0]) && 'instalacao em item do mesmo lote')
       || (instalaNoTermo && instalavel(norm(it[3]), it[0]) && 'aquisicao com instalacao no termo')
       || (it[0] === 'PR' && amassadeiraRapida(d + ' ' + norm(it[3])) && 'amassadeira rapida')
@@ -693,7 +695,11 @@ for (const e of ficam) {
   // quando o edital nao declara o julgamento por item: o texto de Pelotas/RS (edital
   // 186/2026) saiu ilegivel do PDF, e o card mostrava o lote 5 sem o fogareiro e sem os
   // lotes — usuario, 02/12/2026: "e o edital e separado em lotes, entao ajeite isso tambem")
+  const semLote = () => { for (const x of v.itens) if (x[7] || x[8]) { x[7] = null; x[8] = null; lotesMarcados++; } };
   if (!vendaPorLote(norm(texto)) && (declaraPorItem(norm(texto)) || !lotesPeloRotulo(todos))) continue;
+  // UM PRODUTO POR LOTE, com o numero do item: disputa-se item a item, e o card fica so com
+  // os nossos (Rio Azul/PR, pregao 127/2026, 07/12/2026)
+  if (umProdutoPorLote(todos, texto)) { semLote(); console.log(`um produto por lote · ${e[C.municipio]}/${e[C.uf]} ${e[C.edital]}: so os itens do radar`); continue; }
   const nossos = new Set(e[C.itens].map(it => +it[5]));
   // O lote, de quem o mostra com mais seguranca para o menos: o rotulo do PNCP
   // que ja traz "LOTE 2 - ..." (Cruzaltense/RS), os totais impressos por lote,
@@ -713,6 +719,7 @@ for (const e of ficam) {
     || lotesPeloCabecalhoDoGrupo(todos, texto)
     || lotesPelaTabelaLoteItem(todos, texto) || lotesPelaTabelaLoteItemNome(todos, texto) || lotesPelaLinhaLoteNome(todos, texto) || lotesUmItemPorLote(todos, texto)
     || lotesLoteUnico(todos, texto);
+  if (loteEOItem(lote) && lote.size > 1) { semLote(); console.log(`um produto por lote · ${e[C.municipio]}/${e[C.uf]} ${e[C.edital]}: so os itens do radar`); continue; }
   let entram, cod;
   // (no topico das batedeiras os outros itens do lote nao entram no card: so
   // quantos sao, na coluna loteOutros — usuario, 01/12/2026: "se no edital tiver

@@ -34,8 +34,17 @@ const DECLARA = /(?:criterio de julgamento|julgamento|tipo|criterio)\s*(?:sera|e
 // menor preco por grupo de itens somente podera ser adotado quando...")
 const CITA_A_LEI = m => /somente podera|podera ser adotado|so podera|sera admitid[oa] (?:somente|apenas)/.test(m.input.slice(m.index + m[0].length, m.index + m[0].length + 70))
   || /nao se justifica|art\.?\s*82|§|inviabilidade/.test(m.input.slice(Math.max(0, m.index - 70), m.index));
+// As caixas do formulario: "Criterio de julgamento Menor Preco (X) Maior Desconto ( ) ( x)
+// Por item ( ) por lote () global" (Itobi/SP, edital 26/2026, 07/12/2026). O POR_LOTE via o
+// "julgamento ... por lote" da caixa em branco, e o card mostrava 18 itens em cinza.
+const MARCA_ITEM = /\(\s*x\s*\)\s*por ite(?:m|ns)\s*\(\s*\)\s*por (?:lote|grupo)/;
+const MARCA_LOTE = /\(\s*\)\s*por ite(?:m|ns)\s*\(\s*x\s*\)\s*por (?:lote|grupo)/;
+// um lote ou grupo com numero em algum lugar do texto
+const LOTE_COM_NUMERO = /\b(?:lote|grupo)\s*(?:n[º°o.]*\s*)?(?:\d{1,3}|[ivx]{1,5})\b/;
 export function vendaPorLote(texto) {
   const t = String(texto);
+  if (MARCA_ITEM.test(t)) return false;
+  if (MARCA_LOTE.test(t)) return true;
   // (a trava da lei citada so vale para "por lote/grupo": a declaracao "por item"
   // logo depois de "nao se justifica a adjudicacao por grupo" continua valendo)
   const declarado = [...t.matchAll(DECLARA)].filter(m => m[1] === 'item' || !CITA_A_LEI(m)).map(m => (m[1] === 'item' ? 'item' : 'lote'));
@@ -44,6 +53,10 @@ export function vendaPorLote(texto) {
   // 22/10/2026) diz "menor preco por item" cinco vezes, e o PDF traz colado um
   // trecho de outro processo ("politica publica Compra Mercedes ... tipo: menor
   // preco por lote") que fazia o card mostrar o edital inteiro em cinza.
+  // E empatado, sem nenhum "lote 1" ou "grupo 1" no texto, e por item: a capa de Bauru/SP
+  // (27/2027) diz "menor preco por item" e o preambulo, "do tipo menor preco por lote", e o
+  // modelo de proposta e "ITEM 1 ... TOTAL DO ITEM 1: ITEM 2" (07/12/2026).
+  if (nLote && nLote === nItem && !LOTE_COM_NUMERO.test(t)) return false;
   if (nLote && nLote >= nItem) return true;
   if (nItem) return false;
   return POR_LOTE.test(t) || EM_GRUPOS.test(t);
@@ -529,6 +542,34 @@ export function lotesPelaTabelaLoteItemNome(itens, texto) {
   }
   return null;
 }
+
+// UM PRODUTO POR LOTE na tabela que so tem a coluna do lote, sem a do item: "LOTE PRODUTO /
+// SERVIÇO UNIDADE QTDE. MÉDIA ARITMÉTICA TOTAL 1 Bebedouro... UND 8 785,13 6.281,04 2
+// Televisor..." (Rio Azul/PR, pregao 127/2026, 131 lotes de um produto; usuario,
+// 07/12/2026: "este edital nao e em lote, entao nao e necessario colocar todos os
+// produtos"). Vale quando 80% dos itens do PNCP abrem a linha com o proprio numero e o
+// comeco do proprio nome, na ordem. Devolve Map(n -> n) ou null.
+const TABELA_SO_COM_LOTE = /\blote\s+(?:produtos?(?:\s*\/\s*servicos?)?|descricao|descritivo|especificac[a-z]*|objeto|materia[li]s?)\b(?![^0-9]{0,80}\bite\s?m\b)/;
+export function lotesPelaColunaSoDoLote(itens, texto) {
+  if (itens.length < 3 || itens.some((x, k) => x.n !== k + 1)) return null;
+  const t = normL(texto), cab = TABELA_SO_COM_LOTE.exec(t);
+  if (!cab) return null;
+  let pos = cab.index + cab[0].length, bate = 0;
+  for (const x of itens) {
+    const nome = (normL(x.rot).match(/[a-z0-9]{2,}/g) || []).slice(0, 2);
+    if (!nome.length) continue;
+    const re = new RegExp('\\s0*' + x.n + '\\s+' + nome.join('[^a-z0-9]{1,4}') + '\\b', 'g');
+    re.lastIndex = pos;
+    const m = re.exec(t);
+    if (!m) continue;
+    pos = m.index + m[0].length; bate++;
+  }
+  return bate >= Math.ceil(0.8 * itens.length) ? new Map(itens.map(x => [x.n, x.n])) : null;
+}
+
+// O lote e o proprio item? Um produto por lote, com o mesmo numero: disputa-se item a item.
+export const loteEOItem = lote => !!lote && [...lote].every(([n, l]) => n === l);
+export const umProdutoPorLote = (itens, texto) => loteEOItem(lotesPelaColunaSoDoLote(itens, texto) || lotesUmItemPorLote(itens, texto));
 
 // UM ITEM POR LOTE, o lote com o numero do item: "LOTE 1 CAPOTRASTE BRACADEIRA
 // ... LOTE 2 PALHETA 1.2MM ... LOTE 50 AR CONDICIONADO 12000BTUS" (Rio Branco do

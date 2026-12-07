@@ -11,7 +11,7 @@ import { analisaExigencias } from './exigencias.mjs';
 import { devedorDe } from './devedores.mjs';
 import { linkDoPortal, ehComprasGov, montaLinkComprasGov } from './participar.mjs';
 import { portalOk, plataformaDoEdital, linkDaCasa } from './plataforma.mjs';
-import { criaVetoItem, criaPosicaoDoTermo, OBJ_CONDICIONAL, instalavel, amassadeiraRapida, chaleiraDeFogao, lavaLoucas, criaCotaNaUf, MO_NA_FRENTE, batedeiraPlanetariaIndustrial, ehProdutoMedico, documentoSanitario } from './veto-item.mjs';
+import { criaVetoItem, criaPosicaoDoTermo, OBJ_CONDICIONAL, OBJ_INSTALADOS, instalavel, amassadeiraRapida, chaleiraDeFogao, lavaLoucas, criaCotaNaUf, MO_NA_FRENTE, batedeiraPlanetariaIndustrial, ehProdutoMedico, documentoSanitario } from './veto-item.mjs';
 import { limpaTextoPncp } from './texto-pncp.mjs';
 import { escolheEdital, daListaDoPncp, medidaPeloPncp } from './versao-do-edital.mjs';
 
@@ -1540,7 +1540,7 @@ for (const o of cands) {
       servico = true; break;
     }
     if (SERVICO_NO_MATERIAL.test(d)) { servico = true; break; }
-    if (!UF_INSTALA.has(o.uf) && (INSTALACAO_NO_MATERIAL.test(d) || (instalaNoObjeto && instalavel(d, cat)))) { st.itemInstala++; continue; }
+    if (!UF_INSTALA.has(o.uf) && (INSTALACAO_NO_MATERIAL.test(d) || (instalaNoObjeto && instalavel(d, cat)) || (['CL', 'CX'].includes(cat) && OBJ_INSTALADOS.test(objLimpo)))) { st.itemInstala++; continue; }
     interesse.push([cat, it, d]);
   }
   if (servico) { st.itemServ++; continue; }

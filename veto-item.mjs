@@ -269,6 +269,10 @@ export function documentoSanitario(t) {
   return null;
 }
 
+// O objeto que compra o aparelho JA INSTALADO, sem a palavra "instalacao": "AQUISIÇÃO DE
+// CLIMATIZADORES INSTALADOS" (Palotina/PR, pregao 131/2026, 07/12/2026). Fora do RS e de SC
+// saem os itens de climatizacao. Nao e o "a serem instalados em...", que diz so o lugar.
+export const OBJ_INSTALADOS = /(?:climatizador(?:es)?|condicionados?|condicionador(?:es)?|splits?|cortinas? de ar|exaustor(?:es)?|coifas?)(?: (?:de ar|tipo|split|inverter|evaporativos?|hi[- ]wall|de parede))* (?:ja |devidamente )?instalad[oa]s?\b/;
 export const OBJ_CONDICIONAL = /caso seja aplicavel|quando aplicavel|se aplicavel|quando couber|(?:quando|se|caso) necessari/;
 // O climatizador evaporativo industrial DE PAREDE pede a abertura na alvenaria
 // ("ABERTURA MINIMA DE PAREDE (MM) A: 1390 X L: 2780", Assis Chateaubriand/PR,

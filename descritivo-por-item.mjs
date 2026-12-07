@@ -4868,6 +4868,11 @@ function recortaEdital(e, v, secoes) {
       // 3 Nº Produto Descrição Técnica Quant. Sistema de drenagem..." (Tiete/SP,
       // edital 82, 04/12/2026)
       .replace(/(?:\s+\d{1,5})?\s+N[º°o]\.?\s+(?:Produto|Item)\s+Descri[çc][ãa]o(?:\s+T[ée]cnica)?\s+(?:Quant|Qtde?)\s?\.?(?=\s|$)/gu, ' ').trim()
+      // e o "LOTE PRODUTO / SERVIÇO UNIDADE QTDE. MÉDIA ARITMÉTICA TOTAL" da folha nova, com o
+      // numero da folha e o resto do timbre na frente: "...certificação CONPET "A". 30 DA LOTE
+      // PRODUTO / SERVIÇO...", "...voltagem 110V. 26 OS LOTE PRODUTO..." (Rio Azul/PR, pregao
+      // 127, itens 12, 34 e 126, 07/12/2026)
+      .replace(/(?:\s+\d{1,3}\s+(?:D[AEO]S?|[AO]S?|EM?|N[AO]S?))?\s+(?:LOTE|ITEM)\s+PRODUTO\s*\/\s*SERVI[ÇC]O\s+UNIDADE\s+QTDE?\.?(?:\s+M[ÉE]DIA\s+ARITM[ÉE]TICA)?(?:\s+TOTAL)?(?=\s|$)/g, ' ').trim()
       // e a quantidade da ultima linha da tabela com o capitulo seguinte do termo:
       // "...classificação energética conforme regulamentação vigente. 10 5.
       // QUANTITATIVOS ESTIMADOS Os quantitativos máximos..." (Tiete/SP, edital 82,
