@@ -1979,6 +1979,9 @@ function naGrafiaDoEdital(itens, plano) {
 // A linha da tabela de precos: o nome, a quantidade, o preco unitario e o total.
 const LINHA_SO_DE_PRECO = /^[^:;•\n]{3,80}?\s\d{1,6}\s+(?:R\$\s*)?\d{1,3}(?:\.\d{3})*,\d{2}\s+(?:R\$\s*)?\d{1,3}(?:\.\d{3})*,\d{2}(?=\s|$)/;
 
+// a quantidade, o preco unitario e o total que fecham a linha de uma planilha
+const FECHA_COM_PRECO = /\s\d{1,6}\s+(?:(?:UNIDADES?|UNID|UND|UN|P[ÇC]|CX)\.?\s+)?(?:R\$\s*)?\d{1,3}(?:\.\d{3})*,\d{2}\s+(?:R\$\s*)?\d{1,3}(?:\.\d{3})*,\d{2}(?=\s|$)/i;
+
 function descritivosPorItem(secoes, itens) {
   const plano = normIgual(secoes);
   itens = naGrafiaDoEdital(itens, plano);
@@ -2988,6 +2991,25 @@ function descritivosPorItem(secoes, itens) {
         numeroVencedor = numLinha[idx]; kVencedor = k;
       }
     });
+    // O ORCAMENTO DE UM FORNECEDOR anexado ao edital: a planilha dele numera os itens
+    // como o termo e resume cada um com a marca que cotou — "03 FOGÃO CONVENCIONAL, na
+    // cor branca ou inox, com tampa de vidro... BRASTEMP BFO4NAR ou BFO4NBR 01 UN 1.958,60
+    // 1.958,60" —, e ganhava do termo por ter "acendimento automatico" mais perto do
+    // comeco (USP, Pirassununga/SP, edital 646, item 3, 07/12/2026; usuario: "descritivo
+    // incorreto"). O preco da linha separa os dois: a do termo fecha com o do proprio
+    // item, "unidade 1 R$ 2.010,78 R$ 2.010,78". Quando a vencedora fecha com outro preco
+    // e ha outra linha, tambem aberta pelo numero, com o preco do item e o texto bem mais
+    // comprido, vale essa.
+    if (vencedor && venceuPeloNumero && nota >= 1e6 && kVencedor >= 0 && +itens[i][4] > 0) {
+      const crua = k => secoes.slice(posicoes[k], Math.min(k + 1 < posicoes.length ? posicoes[k + 1] : secoes.length, posicoes[k] + TETO_ITEM));
+      const meuPreco = new RegExp('(?<![\\d.,])' + precoBr(itens[i][4]) + '(?!\\d)');
+      const daVencedora = crua(kVencedor);
+      if (!meuPreco.test(daVencedora) && FECHA_COM_PRECO.test(daVencedora)) {
+        const doTermo = avaliados.filter(a => a.confirmado && a.n >= 1e6 && a.t.length >= vencedor.length * 1.5 && meuPreco.test(crua(a.k)))
+          .sort((a, b) => b.n - a.n || b.t.length - a.t.length)[0];
+        if (doTermo) { vencedor = doTermo.t; nota = doTermo.n; numeroVencedor = numLinha[doTermo.idx]; kVencedor = doTermo.k; }
+      }
+    }
     // A COPIA MAIS COMPLETA do mesmo texto. A contagem de palavras olha so a
     // cabeca do trecho, e duas copias da mesma linha podem diferir mais adiante:
     // em Paranavai/PR (edital 178) a planilha do edital diz "Caracteristicas
