@@ -132,6 +132,52 @@ export function adiadoDesde(sessao, encerramento) {
   return sessao.data + (sessao.hora ? 'T' + sessao.hora : '');
 }
 
+// A DISPUTA EM OUTRO DIA, depois do prazo das propostas. O PNCP so tem o fim do
+// recebimento, e o card, a agenda e o nome dos arquivos tomavam esse dia pelo da
+// disputa: em Nova Padua/RS (edital 25) as propostas vao ate 21/12 e "INICIO DA DISPUTA
+// DE PRECOS: 28/12/2026 - 09h" (usuario, 07/12/2026: "marca que e pro dia 21/12, mas a
+// disputa de precos e dia 28/12"); em Tatui/SP, 08/12 e 09/12.
+//
+// Dois caminhos, e o resultado e [data, 'disputa'] ou [data, 'edital']:
+// - 'disputa': o texto do edital (o guardado no descritivos.json) diz o dia da disputa com
+//   todas as letras, e e um dia so, depois do prazo do PNCP;
+// - 'edital': a sessao escrita no edital (o campo "ed" do datas-vistas.json) e depois da
+//   data do PNCP, que nao aparece no edital — o orgao retificou o edital e nao mudou o
+//   PNCP (Rio Negro/PR, pregao 86: a retificacao de 01/12 marca 14/12 e o PNCP diz 09/12).
+// O prazo do PNCP continua valendo como o da lista: errar para mais faria perder a
+// proposta. A data da disputa tem de estar tambem entre as das primeiras folhas do edital
+// (ed.t) ou, sem essa leitura, no comeco do texto: o de Itaqui/RS (082) traz a pagina do
+// jornal com a disputa de outras tres licitacoes.
+const DISPUTA = /(?:inicio|abertura|data|comeco|horario)(?: e (?:hora|horario))? (?:da |de |do |dos )?(?:sessao (?:publica )?(?:de |da )?)?(?:disputa|(?:etapa|fase) de lances|lances)|sessao (?:publica )?(?:de|da) disputa|disputa de precos/g;
+const MAXIMO_DEPOIS = 45; // dias entre o prazo e a disputa
+const COMECO_DO_TEXTO = 8000;
+// adiado: o edital ja tem a marca "Data alterada", e a sessao antiga dele nao conta
+export function disputaDepoisDoPrazo(texto, encerramento, ed = null, adiado = false) {
+  const prazo = String(encerramento || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(prazo)) return null;
+  const depois = d => dia(d) > dia(prazo) && dia(d) - dia(prazo) <= MAXIMO_DEPOIS * 864e5;
+  const doEdital = ed && ed.d ? new Set(ed.t || [ed.d]) : null;
+  const n = norm(doEdital ? texto : String(texto).slice(0, COMECO_DO_TEXTO));
+  const achadas = new Map();
+  for (const c of n.matchAll(DISPUTA)) {
+    const de = c.index + c[0].length, adiante = n.slice(de, de + 110);
+    const m = new RegExp(DATA.source).exec(adiante);
+    if (!m || m.index > 70 || /propostas?|recebimento|impugna|esclarecimento|publicad|\blei\b|decreto/.test(adiante.slice(0, m.index))) continue;
+    const d = iso(+(m[3] || m[6]), m[2] ? +m[2] : MESES[m[5]], +(m[1] || m[4]));
+    if (doEdital && !doEdital.has(d)) continue;
+    const h = adiante.slice(m.index + m[0].length).match(/^\D{0,14}?(\d{1,2})\s*(?:h|:|horas)\s*(?:e\s*)?(\d{2})?/)
+      || adiante.slice(0, m.index).match(/(\d{1,2})\s*(?:h|:|horas)\s*(\d{2})?/);
+    const hora = h && +h[1] < 24 ? h[1].padStart(2, '0') + ':' + (h[2] || '00') : null;
+    if (!achadas.has(d) || (!achadas.get(d) && hora)) achadas.set(d, hora);
+  }
+  if (achadas.size === 1) {
+    const [[d, hora]] = achadas;
+    if (depois(d)) return [d + (hora ? 'T' + hora : ''), 'disputa'];
+  }
+  if (doEdital && !adiado && depois(ed.d) && !doEdital.has(prazo)) return [ed.d + (ed.h ? 'T' + ed.h : ''), 'edital'];
+  return null;
+}
+
 // ------------------------------------------------------------------ no robo
 // node data-do-edital.mjs [--minutos 15]
 // Roda depois do publicar.mjs, que poe a marca do que o Radar VIU mudar; este

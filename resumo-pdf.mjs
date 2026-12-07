@@ -595,6 +595,13 @@ export async function montaResumo(r, opts = {}) {
   // sessao comeca, que e o que define se ainda da tempo de cotar.
   doc.texto((r[15] ? 'Propostas de ' + dataHoraBR(r[15]) + ' a ' : 'Encerra ') + quandoTxt(r[4]),
             { tam: 9, cor: [0.25, 0.25, 0.25] });
+  // a disputa num dia depois do prazo das propostas (07/12/2026), como no index.html
+  if (Array.isArray(r[27]) && r[27][0]) {
+    doc.texto(r[27][1] === 'edital'
+                ? 'Sessão no edital: ' + dataHoraBR(r[27][0]) + ' — o PNCP diz ' + dataHoraBR(r[4]) + '; confira o prazo das propostas no portal'
+                : 'Disputa de preços: ' + dataHoraBR(r[27][0]) + ' (as propostas fecham antes, na data acima)',
+              { tam: 9.5, negrito: true, cor: [0.56, 0.37, 0.07] });
+  }
   // a data que o orgao mudou depois que o Radar viu o edital (datas-alteradas.mjs, 09/10/2026)
   if (Array.isArray(r[23]) && r[23][0]) {
     doc.texto('Data alterada: era ' + dataHoraBR(r[23][0]) + ' (mudança vista pelo Radar em ' + dataBR(r[23][1]) + ')',

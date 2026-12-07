@@ -51,7 +51,11 @@ const linhas = editais.map(e => [e.mun, e.uf, e.org, e.ed, e.fecha, e.qtd, e.val
   // topico das batedeiras, os outros itens do lote que nao aparecem ("LT:5",
   // "ED:72"). Os dois sao do veta-pelo-descritivo.mjs, que tem o descritivo
   // (02/12/2026: a aba das batedeiras mostra tambem os editais de UFS que as tem)
-  '', '']);
+  '', '',
+  // 27: [data, 'disputa' ou 'edital'] quando a disputa e num dia depois do prazo das
+  // propostas (disputaDepoisDoPrazo, data-do-edital.mjs; posta no fim pelo
+  // veta-pelo-descritivo.mjs, que tem o texto do edital — 07/12/2026)
+  '']);
 
 const saida = {
   meta: {
@@ -81,7 +85,7 @@ const saida = {
             'valorEstimado', 'path', 'itens', 'objeto', 'unidade', 'modalidade',
             'publicacao', 'arquivoSeq', 'arquivoExtensao',
             'aberturaPropostas', 'esfera', 'situacao', 'portal', 'naoAvaliado', 'linkPortal', 'linkMontado', 'comoParticipar',
-            'dataAlterada', 'topico', 'batedeiras', 'loteOutros'],
+            'dataAlterada', 'topico', 'batedeiras', 'loteOutros', 'disputa'],
   colunasItem: ['categoria', 'quantidade', 'valorUnitario', 'descricao',
                 'unidadeMedida', 'numeroItem', 'beneficio', 'cota'],
   editais: linhas,
@@ -94,8 +98,31 @@ const alteradas = marcaDatasAlteradas(saida, vistas, saida.meta.varredura);
 gravaVistas(vistas, saida.meta.varredura);
 
 const destino = path.join(DIR, 'docs', 'dados.json');
+
+// O edital com o prazo das propostas vencido e a disputa ainda por vir continua na lista
+// ate ela: a busca do PNCP so traz quem esta recebendo proposta, e o de Nova Padua/RS
+// sumiria em 22/12, seis dias antes da disputa (07/12/2026). So o que saiu por isso — o que
+// saiu com o prazo aberto foi revogado, cancelado ou vetado, e nao volta.
+let esperando = 0;
+try {
+  const ontem = JSON.parse(fs.readFileSync(destino, 'utf8'));
+  const K = Object.fromEntries((ontem.colunas || []).map((c, i) => [c, i]));
+  // a hora do PNCP e a de Brasilia, sem fuso escrito
+  const agora = new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' }).replace(' ', 'T').slice(0, 16);
+  const tem = new Set(saida.editais.map(e => e[7]));
+  for (const e of K.disputa === undefined ? [] : ontem.editais || []) {
+    const d = Array.isArray(e[K.disputa]) ? String(e[K.disputa][0]) : '';
+    if (!d || tem.has(e[K.path]) || String(e[K.encerramento]) > agora || (d.length > 10 ? d < agora : d < agora.slice(0, 10))) continue;
+    // no lugar do dia da disputa: a lista sai na ordem das datas
+    const linha = saida.colunas.map(c => K[c] === undefined ? '' : e[K[c]]), k = saida.editais.findIndex(x => String(x[4]) > d);
+    saida.editais.splice(k < 0 ? saida.editais.length : k, 0, linha);
+    esperando++;
+  }
+  saida.meta.editais = saida.editais.length;
+} catch { /* primeira vez, sem lista anterior */ }
+
 fs.mkdirSync(path.dirname(destino), { recursive: true });
 fs.writeFileSync(destino, JSON.stringify(saida), 'utf8');
 
 const kb = (fs.statSync(destino).size / 1024).toFixed(0);
-console.log(`docs/dados.json: ${linhas.length} editais, ${kb} KB · ${alteradas} com a data alterada`);
+console.log(`docs/dados.json: ${saida.editais.length} editais, ${kb} KB · ${alteradas} com a data alterada · ${esperando} com as propostas encerradas, esperando a disputa`);

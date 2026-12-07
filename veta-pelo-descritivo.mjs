@@ -23,6 +23,8 @@ import { fileURLToPath } from 'node:url';
 import { criaVetoItem, criaPosicaoDoTermo, OBJ_CONDICIONAL, instalavel, amassadeiraRapida, chaleiraDeFogao, lavaLoucas, criaCotaNaUf, MO_NA_FRENTE, batedeiraPlanetariaIndustrial, ehIndustrial, ehProdutoMedico, documentoSanitario } from './veto-item.mjs';
 import { limpaTextoPncp } from './texto-pncp.mjs';
 import { marcaCotas } from './cota.mjs';
+import { leVistas } from './datas-alteradas.mjs';
+import { disputaDepoisDoPrazo } from './data-do-edital.mjs';
 import { vendaPorLote, declaraPorItem, totaisPorLote, lotesPelosTotais, lotesPelaTabelaDeGrupo, lotesPeloRotulo, lotesPelaColunaDoLote, lotesPelaLinhaComLote, lotesPorFaixa, lotesPorSecao,
   lotesLoteUnico, lotesPelaTabelaLoteItem, lotesPeloTextoDoItem, lotesPorFaixaDeItens, lotesPorSecaoComItem, lotesPelaLinhaLoteNome, lotesUmItemPorLote, lotesPelaTabelaLoteItemNome,
   lotesPeloCabecalhoDoGrupo } from './lotes.mjs';
@@ -835,6 +837,17 @@ if (!mostra && (tirados || semDescritivo || foraDeCategoria || editaisFora || re
         console.log(`valor do edital · ${e[C.municipio]}/${e[C.uf]} ${e[C.edital]} · item ${it[5]}: R$ ${it[2]} no PNCP, R$ ${x.valorEdital} no edital`);
         it[2] = x.valorEdital;
       }
+    }
+  }
+  // O dia da disputa, quando ela e depois do prazo das propostas (ver disputaDepoisDoPrazo)
+  {
+    if (dados.colunas.indexOf('disputa') < 0) { dados.colunas.push('disputa'); C.disputa = dados.colunas.length - 1; }
+    const vistas = leVistas();
+    for (const e of ficam) {
+      while (e.length <= C.disputa) e.push('');
+      const texto = ((desc.editais[e[C.path]] || {}).secoes || []).map(s => s.texto).join(' ');
+      e[C.disputa] = disputaDepoisDoPrazo(texto, e[C.encerramento], (vistas[e[C.path]] || {}).ed, !!e[C.dataAlterada]) || '';
+      if (e[C.disputa]) console.log(`disputa em outro dia · ${e[C.municipio]}/${e[C.uf]} ${e[C.edital]} · PNCP ${e[C.encerramento]}, ${e[C.disputa][1] === 'disputa' ? 'disputa' : 'sessao no edital'} ${e[C.disputa][0]}`);
     }
   }
   fs.writeFileSync(arqDados, JSON.stringify(dados), 'utf8');

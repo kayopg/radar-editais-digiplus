@@ -211,6 +211,7 @@ input[type=search]:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0
 .dl.d1{background:var(--warn-soft);color:var(--warn)}
 .dl.d2{background:var(--ok-soft);color:var(--ok)}
 .dl.dx{background:var(--line2);color:var(--ink3);border:1px solid var(--line)}
+.dl.disp{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--warn)}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
 .tag{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--brand-soft);color:var(--brand-ink)}
 .tag.alerta{background:var(--hot-soft);color:var(--hot)}
@@ -567,6 +568,24 @@ function dataAnteriorTxt(r){
   return a[0].slice(8,10) + "/" + a[0].slice(5,7) + (hm && hm !== "00:00" ? " às " + hm : "");
 }
 function horas(iso){ return (new Date(iso)-NOW)/36e5; }
+// A disputa num dia depois do prazo das propostas (07/12/2026): em Nova Pádua/RS as
+// propostas vão até 21/12 e a disputa é em 28/12. r[27] = [data, "disputa"] quando o
+// edital diz os dois dias, ou [data, "edital"] quando a sessão escrita no edital é
+// depois da data do PNCP (retificado sem mudar o PNCP, Rio Negro/PR).
+function disputaDepois(r){ return Array.isArray(r[27]) && r[27][0] ? r[27] : null; }
+function diaHora(iso){ var hm=String(iso).slice(11,16); return iso.slice(8,10)+"/"+iso.slice(5,7)+(hm&&hm!=="00:00"?" às "+hm:""); }
+// a hora que a data sem hora precisa para comparar: o dia inteiro
+function comHora(iso){ return String(iso).length>10 ? iso : iso+"T23:59"; }
+// o dia da disputa, que é o da agenda e o do nome dos arquivos
+function diaDaDisputa(r){ var x=disputaDepois(r); return x ? x[0] : r[4]; }
+// a próxima data que importa: o prazo das propostas e, vencido ele, a disputa
+function proximaData(r){ var x=disputaDepois(r); return x && encerrado(r[4]) ? comHora(x[0]) : r[4]; }
+function disputaTitulo(r){
+  var x=disputaDepois(r); if(!x) return "";
+  return x[1]==="edital"
+    ? "O edital marca a sessão para "+diaHora(x[0])+" e o PNCP diz "+diaHora(r[4])+". Confira no portal da disputa até quando dá para enviar a proposta."
+    : "As propostas vão até "+diaHora(r[4])+" e a disputa de preços começa em "+diaHora(x[0])+", conforme o edital";
+}
 function prazo(iso){
   var d=dias(iso), dt=new Date(iso);
   var s=("0"+dt.getDate()).slice(-2)+"/"+("0"+(dt.getMonth()+1)).slice(-2);
@@ -635,7 +654,7 @@ function pass(r){
   if(!noTopico(r, fTOP)) return false;
   if(fUF.length && fUF.indexOf(r[1])<0) return false;
   if(fCAT.length && !nossos(r).some(function(i){return fCAT.indexOf(i[0])>=0;})) return false;
-  if(fPZ!==null){ if(encerrado(r[4]) || dias(r[4])>fPZ) return false; }
+  if(fPZ!==null){ if(encerrado(proximaData(r)) || dias(proximaData(r))>fPZ) return false; }
   if(fQ){
     var h=(r[0]+" "+r[2]+" "+r[3]+" "+nossos(r).map(function(i){return i[3];}).join(" ")).toLowerCase();
     if(h.indexOf(fQ)<0) return false;
@@ -677,16 +696,16 @@ function render(){
              .sort(function(a,b){ return (a[6]-b[6])*s; });
   }
   // Os encerrados vao para o fim, apagados, e ficam fora dos numeros do topo.
-  var abertos=rows.filter(function(r){ return !encerrado(r[4]); });
-  var fechados=rows.filter(function(r){ return encerrado(r[4]); });
+  var abertos=rows.filter(function(r){ return !encerrado(proximaData(r)); });
+  var fechados=rows.filter(function(r){ return encerrado(proximaData(r)); });
   rows=abertos.concat(fechados);
   var doTopico=D.filter(function(r){ return noTopico(r, fTOP); }).length;
   document.getElementById("count").textContent=rows.length+" de "+doTopico+" editais"+(fechados.length?" · "+fechados.length+" encerrado"+(fechados.length>1?"s":""):"");
   anima("k1",abertos.length);
   // sem resultado o total eh zero, e brl(0) diz "sigiloso" (certo para item, errado aqui)
   document.getElementById("k2").textContent=abertos.length?brl(abertos.reduce(function(a,r){return a+r[6];},0)):"—";
-  anima("k3",abertos.filter(function(r){return horas(r[4])<=24;}).length);
-  anima("k4",abertos.filter(function(r){return dias(r[4])<=7;}).length);
+  anima("k3",abertos.filter(function(r){return horas(proximaData(r))<=24;}).length);
+  anima("k4",abertos.filter(function(r){return dias(proximaData(r))<=7;}).length);
   anima("k5",(function(){var s={};abertos.forEach(function(r){s[r[0]+r[1]]=1;});return Object.keys(s).length;})());
   if(vista==="agenda") renderAgenda(rows);
   var el=document.getElementById("list");
@@ -694,7 +713,11 @@ function render(){
       ? "Nenhum edital aberto com batedeira planetária industrial nesta varredura."
       : "Nenhum edital com esses filtros.")+'</div>'; return; }
   el.innerHTML=rows.map(function(r,ordem){
-    var p=prazo(r[4]);
+    var p=prazo(proximaData(r)), disp=disputaDepois(r), dispH="";
+    if(disp){
+      p.t=encerrado(r[4]) ? "disputa: "+p.t.replace("fecha ","") : "propostas: "+p.t;
+      if(!encerrado(r[4])) dispH='<div><span class="dl disp" title="'+esc(disputaTitulo(r))+'">'+(disp[1]==="edital"?"sessão no edital: ":"disputa: ")+diaHora(disp[0])+"</span></div>";
+    }
     var tg={}; nossos(r).forEach(function(i){ tg[i[0]]=(tg[i[0]]||0)+i[1]; });
     var tagh=Object.keys(tg).map(function(c){ return '<span class="tag">'+CAT[c]+" · "+tg[c]+"</span>"; }).join("");
     // Edital suspenso, revogado ou anulado no PNCP: a situacao vem na frente, em
@@ -723,15 +746,15 @@ function render(){
         +"<td class='n'>"+i[1]+"</td><td class='n'>"+(i[2]?"R$ "+i[2].toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}):"—")+"</td></tr>";
     }).join("");
     var pp=r[7].split("/");
-    var fechado=encerrado(r[4]);
-    return '<div class="card'+(fechado?" fechado":horas(r[4])<=24?" urg":"")+(impresso(r)?" impresso":"")+(descartado(r)?" descartado":"")+'" style="--n:'+Math.min(ordem,14)+'" data-i="'+D.indexOf(r)+'">'
+    var fechado=encerrado(proximaData(r));
+    return '<div class="card'+(fechado?" fechado":horas(proximaData(r))<=24?" urg":"")+(impresso(r)?" impresso":"")+(descartado(r)?" descartado":"")+'" style="--n:'+Math.min(ordem,14)+'" data-i="'+D.indexOf(r)+'">'
       +'<div class="chead" onclick="abreCard(this.parentNode)">'
       +'<div class="cmain"><div class="mun">'+esc(r[0])+'<span class="uf">'+r[1]+'</span><span class="imp" aria-hidden="true"></span></div>'
       +'<div class="org">'+esc(r[2])+" · "+esc(r[3])+'</div>'
       +'<div class="tags">'+tagh+'</div></div>'
       +'<div class="cside"><div class="val">'+brl(r[6])+'</div>'
       +'<div class="qt">'+r[5].toLocaleString("pt-BR")+' un</div>'
-      +'<div class="dl '+p.c+'">'+p.t+'</div></div></div>'
+      +'<div class="dl '+p.c+'">'+p.t+'</div>'+dispH+'</div></div>'
       +'<div class="body"><div class="blabel">Itens cotados · '+nossos(r).length+(doLote(r).length ? " · os demais itens do "+(r[8].some(function(i){return i[0]==="LT";}) ? "mesmo lote" : "edital")+" aparecem em cinza" : "")+'</div>'
       +'<div class="scroller"><table><thead><tr><th>Descritivo</th><th class="n">Qtd</th><th class="n">Valor unit. ref.</th></tr></thead><tbody>'+itens+'</tbody></table></div>'
       +'<div class="links">'
@@ -1049,7 +1072,8 @@ function municipioDoNome(r){
   return m[1].replace(/\S+/g, function(w){ return /^(?:de|do|da|dos|das|e)$/.test(w) ? w : w[0].toUpperCase() + w.slice(1); });
 }
 function nomeDoEdital(r){
-  var data = r[4] ? r[4].slice(8,10) + "." + r[4].slice(5,7) + "." + r[4].slice(0,4) : "";
+  var dd = diaDaDisputa(r);
+  var data = dd ? dd.slice(8,10) + "." + dd.slice(5,7) + "." + dd.slice(0,4) : "";
   return [data, siglaDaModalidade(r), numeroComAno(r), siglaDoOrgao(r) + " " + municipioDoNome(r)]
     .filter(Boolean).join(" ") + " - " + r[1];
 }
@@ -1406,6 +1430,12 @@ async function montaResumo(r){
   // sessao comeca, que e o que define se ainda da tempo de cotar.
   doc.texto((r[15] ? "Propostas de " + dataHoraBR(r[15]) + " a " : "Encerra ") + quandoTxt(r[4]),
             { tam:9, cor:[0.25,0.25,0.25] });
+  // a disputa num dia depois do prazo das propostas (07/12/2026)
+  var disp = disputaDepois(r);
+  if(disp) doc.texto(disp[1] === "edital"
+              ? "Sessão no edital: " + dataHoraBR(disp[0]) + " — o PNCP diz " + dataHoraBR(r[4]) + "; confira o prazo das propostas no portal"
+              : "Disputa de preços: " + dataHoraBR(disp[0]) + " (as propostas fecham antes, na data acima)",
+            { tam:9.5, negrito:true, cor:[0.56,0.37,0.07] });
   // a data que o órgão mudou depois que o Radar viu o edital (09/10/2026)
   if(dataAlterada(r)) doc.texto(dataAlteradaPeloEdital(r)
               ? "Data alterada: o edital marcava a sessão para " + dataHoraBR(r[23][0]) + "; o órgão adiou para a data acima (aviso ou retificação no PNCP)"
@@ -2073,23 +2103,29 @@ function mostraVista(v){
 function renderAgenda(rows){
   var el=document.getElementById("painelAgenda");
   var porDia={};
-  rows.forEach(function(r){ var k=String(r[4]).slice(0,10); (porDia[k]=porDia[k]||[]).push(r); });
-  Object.keys(porDia).forEach(function(k){ porDia[k].sort(function(a,b){ return String(a[4]).localeCompare(String(b[4])); }); });
+  // com a disputa em outro dia, o edital aparece nos dois: no do prazo das propostas e no da disputa
+  rows.forEach(function(r){
+    var ks=[String(r[4]).slice(0,10)], x=disputaDepois(r);
+    if(x) ks.push(x[0].slice(0,10));
+    ks.forEach(function(k){ (porDia[k]=porDia[k]||[]).push(r); });
+  });
+  var quandoNoDia=function(r,k){ var x=disputaDepois(r); return x && x[0].slice(0,10)===k ? x[0] : String(r[4]); };
+  Object.keys(porDia).forEach(function(k){ porDia[k].sort(function(a,b){ return quandoNoDia(a,k).localeCompare(quandoNoDia(b,k)); }); });
   // Abre no mes de hoje se ele tem edital; senao no mes do proximo edital aberto.
   if(!agMes){
     var hojeMes=NOW.getFullYear()+"-"+pad2(NOW.getMonth()+1);
     var base=NOW;
     if(!Object.keys(porDia).some(function(k){ return k.slice(0,7)===hojeMes; })){
-      var prox=rows.filter(function(r){ return !encerrado(r[4]); }).map(function(r){ return r[4]; }).sort()[0];
+      var prox=rows.map(proximaData).filter(function(d){ return !encerrado(d); }).sort()[0];
       if(prox) base=new Date(prox);
     }
     agMes={a:base.getFullYear(), m:base.getMonth()};
   }
   var ini=new Date(agMes.a, agMes.m, 1), fimMes=new Date(agMes.a, agMes.m+1, 0);
-  var noMes=0, diasCom=0;
+  var noMes=0, diasCom=0, contados=[];
   for(var d=1; d<=fimMes.getDate(); d++){
     var lista=porDia[chaveDia(new Date(agMes.a, agMes.m, d))];
-    if(lista){ noMes+=lista.length; diasCom++; }
+    if(lista){ lista.forEach(function(r){ if(contados.indexOf(r)<0){ contados.push(r); noMes++; } }); diasCom++; }
   }
   var hojeK=chaveDia(NOW);
   var h='<div class="ag-topo"><h2 class="ag-mes">'+MESES[agMes.m].charAt(0).toUpperCase()+MESES[agMes.m].slice(1)+' de '+agMes.a
@@ -2097,7 +2133,7 @@ function renderAgenda(rows){
     +'<div class="ag-nav"><button type="button" data-nav="-1" aria-label="Mês anterior">‹ anterior</button>'
     +'<button type="button" data-nav="0">hoje</button>'
     +'<button type="button" data-nav="1" aria-label="Próximo mês">próximo ›</button></div></div>'
-    +'<div class="ag-nota"><span>Cada edital aparece no <strong>dia da disputa</strong>, com a hora em que as propostas fecham. Clique num edital para abri-lo na lista: lá ficam <strong>Baixar resumo + edital</strong> e <strong>Baixar edital</strong>, para imprimir. Os quadrados ao lado marcam o edital <strong>impresso</strong> (verde) e o <strong>impresso, mas descartado</strong> (vermelho).</span>'
+    +'<div class="ag-nota"><span>Cada edital aparece no <strong>dia da disputa</strong>, com a hora em que as propostas fecham; quando a disputa é em outro dia, aparece nos dois. Clique num edital para abri-lo na lista: lá ficam <strong>Baixar resumo + edital</strong> e <strong>Baixar edital</strong>, para imprimir. Os quadrados ao lado marcam o edital <strong>impresso</strong> (verde) e o <strong>impresso, mas descartado</strong> (vermelho).</span>'
     +'<button type="button" data-lista="1">Ver a lista de editais</button></div>'
     +'<div class="ag-grade">'+SEMANA.map(function(s){ return '<div class="ag-sem">'+s+'</div>'; }).join("");
   var cursor=new Date(agMes.a, agMes.m, 1-ini.getDay());
@@ -2108,13 +2144,14 @@ function renderAgenda(rows){
     h+='<div class="'+cls+'"><div class="ag-num"><span class="n">'+cursor.getDate()+'<span class="sem">'+SEMANA[cursor.getDay()]+(cursor.getMonth()!==agMes.m?' · '+MESES[cursor.getMonth()]:'')+'</span></span>'
       +(k===hojeK?'<em>hoje</em>':'')+'</div>';
     evs.forEach(function(r){
-      var fech=encerrado(r[4]), urg=!fech && horas(r[4])<=24;
-      var hm=String(r[4]).slice(11,16);
+      var qd=quandoNoDia(r,k), x=disputaDepois(r), naDisputa=x && qd===x[0];
+      var fech=encerrado(comHora(qd)), urg=!fech && horas(comHora(qd))<=24;
+      var hm=qd.slice(11,16);
       var des=descartado(r), imp=impresso(r) && !des;
       h+='<div class="ag-item"><span class="ag-marcas"><button type="button" class="ag-imp" data-imp="'+D.indexOf(r)+'" aria-pressed="'+(imp?'true':'false')+'" aria-label="'+(imp?'Desmarcar':'Marcar')+' '+esc(r[0])+' como impresso" title="'+esc(textoDaMarca(r))+'"></button>'
         +'<button type="button" class="ag-imp desc" data-desc="'+D.indexOf(r)+'" aria-pressed="'+(des?'true':'false')+'" aria-label="'+(des?'Desmarcar':'Marcar')+' '+esc(r[0])+' como impresso, mas descartado" title="'+esc(textoDaMarca(r, true))+'"></button></span>'
         +'<button type="button" class="ag-ev'+(fech?' fech':urg?' urg':'')+'" data-i="'+D.indexOf(r)+'" title="'+esc(r[2]+' · '+r[3])+'">'
-        +'<b>'+(hm&&hm!=="00:00"?hm:"—")+'</b> '+esc(r[0])+'/'+r[1]+' <i>· '+(r[6]?brl(r[6]):'sigiloso')+(fech?' · encerrado':'')+(dataAlterada(r)?' · data alterada (era '+esc(dataAnteriorTxt(r))+')':'')+(ehPresencial(r)?' · <b>presencial</b>':'')+(situacaoAlerta(r)?' · '+esc(String(r[17]).toLowerCase()):'')+'</i></button></div>';
+        +'<b>'+(hm&&hm!=="00:00"?hm:"—")+'</b> '+esc(r[0])+'/'+r[1]+' <i>· '+(r[6]?brl(r[6]):'sigiloso')+(x?(naDisputa?' · <b>'+(x[1]==="edital"?'sessão no edital':'disputa')+'</b> (propostas até '+diaHora(r[4])+')':' · <b>propostas</b> ('+(x[1]==="edital"?'sessão no edital':'disputa')+' em '+diaHora(x[0])+')'):'')+(fech?' · encerrado':'')+(dataAlterada(r)?' · data alterada (era '+esc(dataAnteriorTxt(r))+')':'')+(ehPresencial(r)?' · <b>presencial</b>':'')+(situacaoAlerta(r)?' · '+esc(String(r[17]).toLowerCase()):'')+'</i></button></div>';
     });
     h+='</div>';
   }
@@ -2211,7 +2248,7 @@ function montaFiltros(){
   multi("cat", Object.keys(CAT).filter(function(k){ return catsUsadas[k]; })
     .map(function(k){ return {l:CAT[k], v:k}; }), fCAT);
 
-  var abertos = function(t){ return D.filter(function(r){ return noTopico(r, t) && !encerrado(r[4]); }).length; };
+  var abertos = function(t){ return D.filter(function(r){ return noTopico(r, t) && !encerrado(proximaData(r)); }).length; };
   document.getElementById("tnPrincipal").textContent = abertos("");
   document.getElementById("tnBatedeira").textContent = abertos("batedeira");
   document.getElementById("tUfsPrincipal").textContent = (META.ufs || []).join(" ");

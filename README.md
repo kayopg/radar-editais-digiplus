@@ -171,6 +171,15 @@ Sem eles cerca de 60% da lista é lixo. Aplicados nesta ordem, dentro do `varred
    e a UF. O resumo leva o mesmo nome com "(resumo)" no fim. No site vale para o edital
    em PDF (cópia do `originais.mjs`), o convertido e o resumo; no artefato, para o
    convertido e o resumo — o edital em PDF ali continua vindo do PNCP, com o nome de lá.
+   Desde 07/12/2026, quando a **disputa é num dia depois do prazo das propostas**, o nome usa o dia
+   dela: em Nova Pádua/RS (edital 25) as propostas vão até 21/12 e a disputa é em 28/12 (usuário:
+   "marca que é pro dia 21/12, mas a disputa de preços é dia 28/12"). O card e o resumo mostram as duas
+   datas, com o prazo das propostas na frente; a agenda mostra o edital nos dois dias; e ele fica na
+   lista até a disputa (o `publicar.mjs` o traz da lista anterior, porque a busca do PNCP só devolve
+   quem está recebendo proposta). Quando a sessão escrita no edital é depois da data do PNCP, o card
+   diz "sessão no edital" (Rio Negro/PR, pregão 86: retificado para 14/12, com o PNCP ainda em 09/12).
+   A data vem do `disputaDepoisDoPrazo` (`data-do-edital.mjs`), vai na coluna `disputa` e tem os
+   casos reais no `testa-disputa.mjs`.
 0b. **Tipo de órgão** — município (prefeitura, câmara, fundo, autarquia — via o campo
    `esfera_nome` do PNCP), instituições de ensino e de saúde de qualquer esfera e, desde
    05/10/2026, **tribunais** de qualquer esfera (TJ, TRF, TRT, TRE, tribunal de contas) e
