@@ -594,7 +594,7 @@ const FIM_DE_LINHA = [
   // SER 127 V, 220 V..." (Bento Goncalves/RS, edital 151, 23/09/2026).
   // (e quem fornece o ponto: "Ponto elétrico e hidráulico será por conta do
   // contratante", no climatizador de Aguas Frias/SC, 29/09/2026)
-  /\s(?:pessoa jur[íi]dica de direito|de um lado,?\s+[ao]\s+PREFEITURA|CL[ÁA]USULA\s+(?:PRIMEIRA|SEGUNDA|[IVX]+)|(?<!(?:necessidade|crit[ée]rio|interesse|escolha|solicita[çc][ãa]o|demanda|rede\s+el[ée]trica|conta|cargo|responsabilidade)\s+d[ao]\s)CONTRATANTE\b|(?<!-\s*A\s)CONTRATADA\b|doravante denominad)/i
+  /\s(?:pessoa jur[íi]dica de direito|de um lado,?\s+[ao]\s+PREFEITURA|CL[ÁA]USULA\s+(?:PRIMEIRA|SEGUNDA|[IVX]+)|(?<!(?:necessidade|crit[ée]rio|interesse|escolha|solicita[çc][ãa]o|demanda|rede\s+el[ée]trica|conta|cargo|responsabilidade)\s+d[ao]\s)CONTRATANTE\b|(?<!-\s*A\s)(?<!(?:Instala[çc][ãa]o|Montagem)\s*:\s*A\s+(?:empresa\s+)?)CONTRATADA\b|doravante denominad)/i
   ,
   // A CLAUSULA que abre o contrato, com o ordinal por extenso. O padrao antigo
   // so listava PRIMEIRA e SEGUNDA, e os itens 7 e 14 de Descalvado/SP — as
@@ -4873,6 +4873,12 @@ function recortaEdital(e, v, secoes) {
       // PRODUTO / SERVIÇO...", "...voltagem 110V. 26 OS LOTE PRODUTO..." (Rio Azul/PR, pregao
       // 127, itens 12, 34 e 126, 07/12/2026)
       .replace(/(?:\s+\d{1,3}\s+(?:D[AEO]S?|[AO]S?|EM?|N[AO]S?))?\s+(?:LOTE|ITEM)\s+PRODUTO\s*\/\s*SERVI[ÇC]O\s+UNIDADE\s+QTDE?\.?(?:\s+M[ÉE]DIA\s+ARITM[ÉE]TICA)?(?:\s+TOTAL)?(?=\s|$)/g, ' ').trim()
+      // e as colunas da linha com a do LOCAL de entrega, no meio da celula que atravessa a folha, com
+      // o numero da folha depois: "...chapa galvanizada, com 2 a 3 1 R$17.478,33 EMEF FELIPE ODY 19
+      // metros de comprimento" (Presidente Lucena/RS 136, itens 7 e 22, 08/12/2026). So com a
+      // quantidade do proprio item; e o numero do item seguinte depois do "**" que fecha a nota
+      .replace(Number.isInteger(+it[2]) && +it[2] > 0 ? new RegExp('\\s0*' + (+it[2]) + '(?:\\s+R\\$\\s*[\\d.]+,\\d{2})?\\s+(?:EMEF|EMEI|EMEB|CMEI|CEMEI|ESCOLA|CRECHE|PREFEITURA|SECRETARIA|UBS|ESF)\\s+[A-ZÀ-Ú. -]{3,60}?\\s+\\d{1,3}(?=\\s+\\p{L})', 'u') : /$^/, ' ')
+      .replace(/(\*\*)\s+\d{1,3}\s*$/, '$1')
       // e a quantidade da ultima linha da tabela com o capitulo seguinte do termo:
       // "...classificação energética conforme regulamentação vigente. 10 5.
       // QUANTITATIVOS ESTIMADOS Os quantitativos máximos..." (Tiete/SP, edital 82,

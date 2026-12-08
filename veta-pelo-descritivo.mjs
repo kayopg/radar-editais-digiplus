@@ -584,7 +584,10 @@ for (const e of dados.editais) {
       // de Itaberai/GO e "Mesa material estrutura: aco inoxidavel..." no PNCP e
       // "Banqueta ergonomica giratoria" no edital, pelo numero e pelo preco
       // (15/10/2026)
-      || (it[0] === 'MI' && !/(?:^|[^a-z])(?:mesa|bancada)/.test(d.slice(0, 200)) && 'o edital descreve outro movel, nao uma mesa')
+      // (e a estante de inox, que entrou em 16/11/2026: sem ela aqui, toda estante com descritivo
+      // saia por "outro movel" — Presidente Lucena/RS 136, itens 8 a 10, e Palmital/PR 44, item 8,
+      // 08/12/2026)
+      || (it[0] === 'MI' && !/(?:^|[^a-z])(?:mesa|bancada|estante)/.test(d.slice(0, 200)) && 'o edital descreve outro movel, nao uma mesa')
       // e a balanca do catalogo que o edital descreve como outro produto: Campo Novo/RS
       // (edital 40) cadastrou os 32 itens com o mesmo CATMAT de balanca, e na tabela do
       // edital sao biombo, mesa ginecologica, rolo de pilates, tapete sensorial,
