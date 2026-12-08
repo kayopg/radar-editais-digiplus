@@ -74,8 +74,11 @@ export async function anexosDaPlataforma(link, tropecos = []) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const bytes = new Uint8Array(await r.arrayBuffer());
       if (bytes.length > MAX_BYTES) { tropecos.push(`anexo ${a.nome} grande demais`); continue; }
-      if (String.fromCharCode(...bytes.slice(0, 5)) !== '%PDF-') continue;
-      out.push({ nome: a.nome, bytes });
+      // (e o Word: o edital de Ibicui/BA, pregao 015/2026, esta na BNC so em .docx, e a
+      // batedeira industrial ficava com o nome do PNCP — 08/12/2026)
+      const word = /.docx$/i.test(a.nome) && bytes[0] === 0x50 && bytes[1] === 0x4B;
+      if (!word && String.fromCharCode(...bytes.slice(0, 5)) !== '%PDF-') continue;
+      out.push({ nome: a.nome, bytes, word });
     } catch (err) {
       tropecos.push(`anexo ${a.nome}: ${err.message}`);
     }

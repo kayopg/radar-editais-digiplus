@@ -62,7 +62,11 @@ const VETO = {
   // contratacao direta 439, item 7, 20/10/2026)
   RF: ['imunobiolog', 'termolab', 'hemocompon', 'vacina', '-86', '-80 °c', 'a - 86', 'a - 80', '- 86 °c', '- 80 °c', 'ultrabaix', 'ultra baix',
     // e o banco de gelo de processo (Blumenau/SC, edital 458, item 14, 15/10/2026)
-    'banco de gelo', 'pasteuriz'],
+    'banco de gelo', 'pasteuriz',
+    // e o de laboratorio, que o PNCP chama so de "FREEZER": "FREEZER LABORATORIAL, COM
+    // CAPACIDADE MINIMA DE 270 LITROS ... PRE-CALIBRADO EM -30 GRAUS C", da sala de vacinas
+    // (Mato Castelhano/RS, edital 8, item 14, 08/12/2026)
+    'freezer laborator', 'refrigerador laborator', 'geladeira laborator', 'freezer cientific', 'refrigerador cientific', 'geladeira cientific'],
   // e o banho-maria de controle digital com precisao de decimo de grau, que e de
   // laboratorio (IF Sudeste MG, Juiz de Fora, item 57, 22/09/2026)
   // (e o de calibracao, "Banho maria digital, 2 a 4 litros com calibracao ... variacao

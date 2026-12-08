@@ -506,6 +506,11 @@ async function extraiSecoes(e, planilhas) {
   if (link && ehPlataformaComAnexos(link) && coberturaItens(e, paginas, paginas.map((_, i) => i)) < 0.6) {
     for (const a of await anexosDaPlataforma(link, tropecos)) {
       try {
+        if (a.word) {
+          const t = textoDocx(a.bytes);
+          if (String(t || '').length > String(textoWord || '').length) { textoWord = t; formato = 'DOCX'; }
+          continue;
+        }
         const novas = await textoDasPaginas(await LE.abre(a.bytes));
         paginas = paginas.concat(novas);
         for (let k = 0; k < novas.length; k++) trDaPagina.push(ehArquivoTR(a.nome, ''));

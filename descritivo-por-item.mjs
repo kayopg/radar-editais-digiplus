@@ -4480,7 +4480,7 @@ try { manuais = JSON.parse(fs.readFileSync(path.join(DIR, 'descritivos-manuais.j
 
 const revisaOrtografia = criaRevisor(Object.values(base.editais).flatMap(v => (v.secoes || []).map(s => s.texto)));
 
-let itensDentroDeOutro = 0, avisosPedidos = 0, rotulosNoEdital = 0, linhasDePreco = 0, linhasDoLote = 0, sobrasDeFolha = 0, descricaoDepoisDoPreco = 0, continuacoesDaFolha = 0, seguintesCortados = 0, comTexto = 0, semTexto = 0, itensTotal = 0, itensRicos = 0, doCatalogo = 0, cabecasRecuperadas = 0, linhasTrocadas = 0, habilitacaoTirada = 0, sobrasTiradas = 0, linhasPeloPreco = 0, linhasCompletadas = 0, restosPelaCopia = 0;
+let itensDentroDeOutro = 0, avisosPedidos = 0, rotulosNoEdital = 0, linhasDePreco = 0, linhasDoLote = 0, sobrasDeFolha = 0, descricaoDepoisDoPreco = 0, continuacoesDaFolha = 0, seguintesCortados = 0, comTexto = 0, semTexto = 0, itensTotal = 0, itensRicos = 0, doCatalogo = 0, cabecasRecuperadas = 0, linhasTrocadas = 0, habilitacaoTirada = 0, sobrasTiradas = 0, linhasPeloPreco = 0, linhasCompletadas = 0, restosPelaCopia = 0, linhasCurtas = 0;
 
 // UM EDITAL, sobre o texto que vier: o termo de referencia sozinho ou o edital
 // inteiro (ver o laco logo abaixo). As etapas que olham o edital inteiro e o
@@ -7706,6 +7706,96 @@ function recortaEdital(e, v, secoes) {
   }
 }
 
+// A LINHA CURTA DO EDITAL. O recorte tem um tamanho minimo, para nao tomar um pedaco de
+// frase por especificacao, e recusava tambem a descricao que e curta mesmo: "01 2 AR
+// CONDICIONADO CICLO SPLIT 12000 BTUS QUENTE/FRIO R$ 2.645,00" (Mato Castelhano/RS, edital 8)
+// e "11 Cadeira de rodas Unidade 10 R$ 608,82" (Cacequi/RS, pregao 64) saiam com o texto do
+// PNCP e o aviso de conferir (usuario, 08/12/2026: "por que foi pego do PNCP se o edital
+// possui o descritivo?"). Vale, do tamanho que for, a linha que abre com o numero do item e
+// tem a quantidade e o preco unitario dele, com uma palavra do nome e nenhum preco no meio.
+const UNIDADE_DA_LINHA = '(?:UNIDADES?|UNID|UND|UN|P[ÇC]S?|PE[ÇC]AS?|CX|KITS?|CJ|PAR(?:ES)?)\\.?';
+const letrasDe = x => normIgual(x).replace(/[^a-z0-9]/g, '');
+function linhaCurtaDoEdital(it, plano) {
+  const n = +it[0], q = +it[2], v = +it[4];
+  if (!Number.isInteger(n) || !(q > 0) || !Number.isInteger(q) || !(v > 0)) return '';
+  const qt = '0*' + String(q).replace(/\B(?=(\d{3})+$)/g, '\\.?') + '(?:,0+)?', un = UNIDADE_DA_LINHA;
+  const abre = '(?:^|\\s)0*' + n + '[.)]?\\s+', texto = '(\\p{L}[^|‖]{3,240}?)', preco = '(?:R\\$\\s*)?' + precoBr(v) + '(?:00)?(?!\\d)';
+  const formas = [
+    abre + qt + '\\s+(?:' + un + '\\s+)?' + texto + '\\s+(?:' + un + '\\s+)?' + preco,
+    abre + texto + '\\s+(?:' + un + '\\s+)?' + qt + '\\s+(?:' + un + '\\s+)?' + preco,
+  ];
+  const palavras = palavrasDoItem(it[1]).filter(w => !/^\d/.test(w));
+  const rot = letrasDe(it[1]);
+  for (const forma of formas) {
+    const re = new RegExp(forma, 'giu');
+    for (let m; (m = re.exec(plano)); re.lastIndex = m.index + 1) {
+      const t = m[1].trim();
+      if (/\d,\d{2}(?!\d)|R\$/.test(t) && new RegExp('\\d{1,3}(?:\\.\\d{3})*,\\d{2}(?!\\d)').test(t)) continue;
+      const tokens = new Set(fatiaTexto(t).map(limpaNum));
+      if (palavras.length ? !palavras.some(w => tokens.has(w)) : !letrasDe(t).startsWith(rot.slice(0, 6))) continue;
+      // o comeco do nome do PNCP, que continua: a celula foi cortada na virada da folha
+      const l = letrasDe(t);
+      if (rot.length >= l.length + 12 && rot.startsWith(l.slice(0, Math.max(6, l.length - 4)))) return '';
+      return t.replace(/\s+/g, ' ');
+    }
+  }
+  return '';
+}
+
+// A DESCRICAO PARTIDA NA VIRADA DA FOLHA, quando o PNCP tem o texto inteiro: "33 Centrífuga De
+// Roupas ... voltagem 110v ou 220v Unidade 3 R$ 547,10 R$ 1.641,30 32 Rua Amazonas, nº 373 ...
+// conforme demanda, Classificação Eficiência Energética A, garantia de 12 meses." (Piên/PR,
+// pregao 91; e Pinhão/PR 53, Guarujá do Sul/SC 196, 08/12/2026). O texto do PNCP e seguido letra
+// por letra no edital, a partir do numero do item, saltando as colunas e o timbre entre uma
+// folha e a outra: ate quatro pedacos de vinte letras ou mais, e todos com as letras iguais. O
+// que sai e o texto do EDITAL, dos pedacos, e nao o do PNCP.
+function descricaoPartida(it, plano) {
+  const rot = letrasDe(it[1]);
+  if (rot.length < 60 || !Number.isInteger(+it[0])) return '';
+  const onde = [];
+  let letras = '';
+  const n = normIgual(plano);
+  for (let i = 0; i < n.length; i++) if (/[a-z0-9]/.test(n[i])) { letras += n[i]; onde.push(i); }
+  for (let k = letras.indexOf(rot.slice(0, 20)); k >= 0; k = letras.indexOf(rot.slice(0, 20), k + 1)) {
+    if (!new RegExp('(?:^|\\s)0*' + it[0] + '[.)]?\\s*(?:[\\d.]+\\s+){0,2}(?:' + UNIDADE_DA_LINHA + '\\s+)?$', 'i').test(plano.slice(Math.max(0, onde[k] - 24), onde[k]))) continue;
+    const pedacos = [];
+    let r = 0, p = k;
+    while (r < rot.length && pedacos.length < 4) {
+      let t = 0;
+      while (r + t < rot.length && p + t < letras.length && letras[p + t] === rot[r + t]) t++;
+      if (t < Math.min(20, rot.length - r)) break;
+      // o pedaco acaba no fim de uma palavra do edital
+      let fim = p + t - 1;
+      if (r + t < rot.length) while (fim > p && /[a-z0-9]/.test(n[onde[fim] + 1] || ' ')) { fim--; t--; }
+      let ate = onde[fim] + 1;
+      while (ate < plano.length && /[^\s\p{L}\d]/u.test(plano[ate]) && !/[|‖(]/.test(plano[ate])) ate++;
+      pedacos.push(plano.slice(onde[p], ate).trim());
+      r += t; p += t;
+      if (r >= rot.length) break;
+      const prox = letras.indexOf(rot.slice(r, r + 20), p);
+      if (prox < 0 || onde[prox] - onde[p - 1] > 900) break;
+      // (o salto curto e sem preco nao e virada de folha: e o que o edital diz a mais, "de uso
+      // doméstico." na lavadora do item 71 de Piên, e fica)
+      const salto = plano.slice(ate, onde[prox]);
+      if (salto.trim().length <= 60 && !/\d,\d{2}(?!\d)|‖/.test(salto)) pedacos[pedacos.length - 1] += ' ' + salto.trim();
+      p = prox;
+    }
+    if (r < rot.length) continue;
+    let t = pedacos.join(' ').replace(/\s+/g, ' ').trim();
+    // O PNCP corta o texto comprido no meio da frase, e o edital segue ate o item de baixo (a
+    // geladeira de 4 portas do item 63 de Piên): vem o resto, se nao tiver preco no meio
+    if (!/[.;:!)"”]$/.test(t)) {
+      const resto = plano.slice(onde[Math.min(p, onde.length - 1)], onde[Math.min(p, onde.length - 1)] + 2500);
+      const fim = new RegExp('\\s0*' + (+it[0] + 1) + '[.)]?\\s+(?=\\p{Lu})', 'u').exec(resto);
+      const mais = fim ? resto.slice(0, fim.index) : '';
+      if (mais && !/\d,\d{2}(?!\d)\s+(?:R\$|\d)|R\$/.test(mais)) t = (t + (/^[\s,.;]/.test(plano.slice(onde[p] - 1, onde[p])) ? ' ' : '') + mais).replace(/\s+/g, ' ').trim();
+      else if (rot.length > 400) return '';
+    }
+    return t;
+  }
+  return '';
+}
+
 function etapasFinais(e, v, secoes) {
   // E, por fim, o item que o edital nao especifica em lugar nenhum: se o
   // proprio rotulo ja serve, ele vira o descritivo — marcado no indice 9, para
@@ -7717,9 +7807,19 @@ function etapasFinais(e, v, secoes) {
   // Araguaia/GO saiam do radar porque o edital so traz o nome. A exigencia de
   // rotulo rico (rotuloServeDeDescritivo) fica para os itens de fora do radar.
   const noRadar = new Set((e[C.itens] || []).filter(r => r[0] !== 'LT' && r[0] !== 'ED').map(r => String(r[5])));
-  let planoDoEdital = null;
+  let planoDoEdital = null, timbresDaqui = null;
+  const planoCorrido = String(secoes || '').replace(/\s+/g, ' ');
   for (const it of v.itens) {
     if (it[6] || (!rotuloServeDeDescritivo(it[1]) && !noRadar.has(String(it[0])))) continue;
+    // o texto do edital antes do nome do PNCP (ver linhaCurtaDoEdital e descricaoPartida)
+    if (noRadar.has(String(it[0]))) {
+      const t = descricaoPartida(it, planoCorrido) || linhaCurtaDoEdital(it, planoCorrido);
+      if (t) {
+        // (o resto da celula pode atravessar mais uma folha, com o timbre no meio)
+        if (timbresDaqui === null) timbresDaqui = timbresDoEdital(String(secoes || ''));
+        it[6] = revisaOrtografia(tiraTimbre(t, timbresDaqui).replace(/\s+/g, ' ').trim()); linhasCurtas++; continue;
+      }
+    }
     // O PNCP as vezes escreve o nome duas vezes: "VENTILADOR DE PAREDE DE 60
     // CM, TENSAO BIVOLT, COR PRETA. - VENTILADOR DE PAREDE DE 60 CM, TENSAO
     // BIVOLT, COR PRETA." (Iguaracu/PR). Fica so uma.
@@ -7879,6 +7979,7 @@ console.log(`${comTexto} edital(is) com texto de secao · ${semTexto} sem`);
 console.log(`${itensRicos} de ${itensTotal} itens ganharam descritivo completo`);
 console.log(`${doCatalogo} itens sem especificacao no edital ficaram com o rotulo do catalogo`);
 console.log(`${rotulosNoEdital} item(ns) com o nome do PNCP escrito inteiro no edital (sem o aviso)`);
+console.log(`${linhasCurtas} item(ns) com a linha curta do edital, ou a partida na virada da folha, no lugar do texto do PNCP`);
 console.log(`${avisosPedidos} item(ns) com o aviso de conferir no termo de referencia a pedido (descritivos-manuais.json, "avisos")`);
 console.log(`termo de referencia primeiro: ${doTermo} item(ns) com o texto do termo, ${doResto} com o de todos os arquivos`);
 console.log(cabecasRecuperadas + " descritivo(s) tiveram o nome do produto recuperado na frente");
