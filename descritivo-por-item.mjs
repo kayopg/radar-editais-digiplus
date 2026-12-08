@@ -3833,6 +3833,46 @@ function blocosComEspecificacao(plano) {
   return saida;
 }
 
+// A ESPECIFICACAO COMPLETA em paragrafos numerados do termo, um por item: "1.3 Os bens ofertados
+// deverão atender, no mínimo, às seguintes especificações: • 1.3.1 ITEM 01 – AR CONDICIONADO SPLIT
+// INVERTER 9000BTU: Capacidade térmica: 9.000 BTU/h ... Gás refrigerante: R-32 ou R-410A ... • 1.3.2
+// ITEM 02 – ..." (Moreira Sales/PR, edital 42, 08/12/2026). O recorte ficava com o resumo da tabela de
+// precos, que nao dizia o gas, a serpentina de cobre nem o Wi-Fi do item 7. Vale com o paragrafo e o
+// item no mesmo numero, em sequencia desde o 1, tres ou mais, e dois "campo:" em cada um; o ultimo
+// fecha no paragrafo seguinte do termo ("1.4 Requisitos gerais...").
+function paragrafosPorItem(plano) {
+  const grupos = new Map();
+  for (const m of plano.matchAll(/(?:^|\s)(?:•\s*)?(\d{1,2}(?:\.\d{1,2}){0,2})\.(\d{1,3})\.?\s*ITEM\s+0*(\d{1,3})\s*[–—-]\s*(?=\p{Lu})/gu)) {
+    if (+m[2] !== +m[3]) continue;
+    const g = grupos.get(m[1]) || [];
+    if (+m[3] === g.length + 1) g.push({ n: +m[3], ini: m.index, de: m.index + m[0].length });
+    grupos.set(m[1], g);
+  }
+  const maior = [...grupos].sort((a, b) => b[1].length - a[1].length)[0];
+  if (!maior || maior[1].length < 3) return {};
+  const [prefixo, seq] = maior;
+  // o paragrafo que vem depois do ultimo: "1.3" -> "1.4"
+  const partes = prefixo.split('.').map(Number); partes[partes.length - 1]++;
+  const seguinte = new RegExp('\\s' + partes.join('\\.') + '\\.?\\s+(?=\\p{Lu})', 'u');
+  const timbres = timbresDoEdital(plano);
+  // o total de folhas ("Página 5 de 28") que o timbre deixa para tras
+  const folhas = /P[áa]gina\s+\d{1,3}\s+de\s+(\d{1,3})/i.exec(plano);
+  const sobra = folhas ? new RegExp('(?<=[:,;]\\s)' + folhas[1] + '\\s+(?=\\p{Lu})', 'gu') : null;
+  const saida = {};
+  seq.forEach((c, i) => {
+    let t = plano.slice(c.de, i + 1 < seq.length ? seq[i + 1].ini : c.de + 4000);
+    if (i + 1 === seq.length) { const f = seguinte.exec(t); if (!f) return; t = t.slice(0, f.index); }
+    t = tiraTimbre(t, timbres).replace(/\s+/g, ' ').replace(/\s*•\s*$/, '');
+    if (sobra && /P[áa]gina\s+\d/i.test(plano.slice(c.de, c.de + t.length + 400))) t = t.replace(sobra, '');
+    t = t
+      // os campos colados: "9.000 BTU/h (refrigeração e aquecimento)Ciclo: Quente e Frio,Tecnologia: Inverter"
+      .replace(/([\p{Ll}\d).,])(?=\p{Lu}\p{Ll}{2,}(?:[ \/]\p{L}+){0,3}(?:\s\([^)]{2,20}\))?:)/gu, '$1 ')
+      .replace(/\s+/g, ' ').trim();
+    if (t.length >= 40 && t.length <= 2500 && (t.match(/\p{L}\)?:/gu) || []).length >= 3) saida[c.n] = t;
+  });
+  return saida;
+}
+
 // A tabela "Item | Quant | Característica | Requisito mínimo exigido | Cadmat | Preço" do
 // modelo de edital da USP ("Aprovado pelo Parecer PG.P. nº 5018/2024"). Cada item e uma
 // tabela de caracteristica e requisito que atravessa folhas, aberta pelo numero, pela
@@ -4558,7 +4598,7 @@ function recortaEdital(e, v, secoes) {
   {
     // (e os blocos do termo de referencia, Santa Maria/RS, 09/10/2026)
     // (e a tabela "Característica | Requisito mínimo exigido" do modelo da USP, 04/12/2026)
-    const tabela = { ...tabelaEbserh(textoPlano), ...blocosComEspecificacao(textoPlano), ...tabelaCaracteristica(textoPlano), ...(v.planilha || {}) };
+    const tabela = { ...tabelaEbserh(textoPlano), ...blocosComEspecificacao(textoPlano), ...tabelaCaracteristica(textoPlano), ...paragrafosPorItem(textoPlano), ...(v.planilha || {}) };
     if (tabelaBate(tabela, v.itens)) for (const it of v.itens) {
       if (!tabela[it[0]] || !serve(it[1], tabela[it[0]], true)) continue;
       if (!it[6]) itensRicos++;
@@ -5735,7 +5775,7 @@ function recortaEdital(e, v, secoes) {
     const UNIDADE = '(?:UN|UND|Und|und|Un|un|UNID\\.?|Unid\\.?|unid\\.?|Unidade|UNIDADE|unidade|PC|PÇ|CX|KIT|Kit|CJ|JG|PAR)';
     // (e a natureza da despesa antes da unidade: "...60Hz. Etiqueta 4.4.9.0.52.12 Unidade 10.330,0000",
     // UFSM, Santa Maria/RS, edital 45, 13/11/2026 — sem ela, o codigo ia para dentro do descritivo)
-    const COLUNAS = new RegExp('(?:\\s+\\d(?:\\.\\d{1,2}){3,6})?(?:\\s+\\d{4,7}(?:-\\d)?)*(?:\\s+' + UNIDADE + ')?(?:\\s+\\d{1,6}(?:,\\d{1,4})?)?(?:\\s+' + UNIDADE + ')?\\s*(?:R\\$\\s*)?$');
+    const COLUNAS = new RegExp('(?:\\s+\\d(?:\\.\\d{1,2}){3,6})?(?:\\s+\\d{4,7}(?:-\\d)?)*(?:\\s+' + UNIDADE + '\\.?)?(?:\\s+\\d{1,6}(?:,\\d{1,4})?)?(?:\\s+' + UNIDADE + '\\.?)?\\s*(?:R\\$\\s*)?$');
     // (o "N/M" solto nao e a voltagem: "Bivolt (127/220V)" no meio da continuacao
     // de Ressaquinha/MG, edital 24, item 54, passava por marca de folha, 21/10/2026)
     const MARCA_DE_FOLHA = /(?:P[áa]gina|p[áa]g\.|\bpg\.|\bfl\.|\bfolha)\s*\d{1,4}(?:\s*(?:de|\/|\|)\s*\d{1,4})?|‖‖|(?<![\d,./(])\d{1,3}\s*\/\s*\d{1,3}(?![\d,./]|\s*[Vv](?![a-z]))/i;
@@ -5846,7 +5886,11 @@ function recortaEdital(e, v, secoes) {
         // (e o brasao lido como texto com o timbre e o estado, antes da
         // continuacao: "ERA a e) Lu LE PREFEITURA MUNICIPAL DE RESSAQUINHA Estado
         // de Minas Gerais velocidades; Controle por chave..." — Ressaquinha/MG)
+        // (e o cabecalho da tabela com minusculas: "| Página 3 de 28 Item Descrição do Objeto / Produto
+        // Unid. Qtd. Valor Unitário Médio (R$) Valor Total (R$) inverter, 220V monofásico, Inmetro)" —
+        // Moreira Sales/PR, edital 42, item 5, 08/12/2026: "ficou com o descritivo cortado")
         const resto = semTimbre.slice(p)
+          .replace(/^\s*(?:\d{1,3}\s+)?Item\s+(?:[\p{L}.\/()$-]+\s+){2,18}?(?:Valor|Pre[çc]o)\s+Total(?:\s*\(R\$\))?(?=\s)/u, ' ')
           .replace(/^(?:\s*\S{1,3}){1,8}\s+(?=PREFEITURA\s+MUNICIPAL)/, ' ')
           .replace(/^\s*PREFEITURA\s+MUNICIPAL\s+D[EO]\s+[A-ZÀ-Ú][A-ZÀ-Ú ]{2,40}?(?=\s+(?:Estado\s|\p{Ll}))/u, ' ')
           .replace(/^\s*Estado\s+d[eo]\s+(?:Minas Gerais|S[ãa]o Paulo|Goi[áa]s|Paran[áa]|Santa Catarina|Rio Grande do Sul|Mato Grosso do Sul)(?=\s)/, ' ');

@@ -150,9 +150,9 @@ const ABRE_FORA_DO_RADAR = /^[^a-z]*(?:ventilador\s*\/\s*|ventilador\s+(?=exaust
 // regra de antes": o de 9.000, 12.000, 48.000, 60.000 BTUs que exige Wi-Fi sai, como saia ate
 // 26/11; o que nao exige Wi-Fi fica como sempre. Sem a capacidade no texto, o item fica.)
 const AR_CONDICIONADO = /ar[- ]?condicionad|arcondicionad|condicionador(?:es)? de ar|\bsplit\b|piso[ /-]?teto|cassete|hi[- ]?wall/;
-const WIFI = /wi[\s-]?fi\b|\bwifi\b/;
+const WIFI = /wi\s?-?\s?fi\b|\bwifi\b/;
 // (e o "Wi-Fi Integrado Não" da ficha do produto, Blumenau/SC, edital 495)
-const WIFI_OPCIONAL = /(?:opcional|opcionalmente|desejavel|preferencialmente|nao (?:e |sera |sendo )?(?:obrigatori|necessari|exigid)|dispensad|com ou sem)[^.;]{0,40}(?:wi[\s-]?fi\b|\bwifi\b)|(?:wi[\s-]?fi\b|\bwifi\b)[^.;]{0,30}(?:opcional|desejavel|nao (?:e |sera )?obrigatori|se houver|quando disponivel)|(?:wi[\s-]?fi\b|\bwifi\b)(?:\s+integrado)?\s*:?\s*nao\b/;
+const WIFI_OPCIONAL = /(?:opcional|opcionalmente|desejavel|preferencialmente|nao (?:e |sera |sendo )?(?:obrigatori|necessari|exigid)|dispensad|com ou sem)[^.;]{0,40}(?:wi\s?-?\s?fi\b|\bwifi\b)|(?:wi\s?-?\s?fi\b|\bwifi\b)[^.;]{0,40}(?:opcional|desejavel|nao (?:e |sera )?obrigatori|se houver|quando disponivel|em modelos selecionados|em alguns modelos)|(?:wi\s?-?\s?fi\b|\bwifi\b)(?:\s+integrado)?\s*:?\s*nao\b/;
 const pedeWifi = t => WIFI.test(t) && !WIFI_OPCIONAL.test(t);
 const BTUS_COM_WIFI = new Set([18000, 24000, 30000, 36000]);
 // A capacidade do aparelho: "18.000 BTU/h", "18000BTUS", "18 mil BTUs", "18K BTU",
