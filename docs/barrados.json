@@ -1,41 +1,6 @@
 {
- "varredura": "2026-12-07",
+ "varredura": "2026-12-08",
  "editais": [
-  {
-   "path": "83169623000110/2026/620",
-   "municipio": "Joinville",
-   "uf": "SC",
-   "edital": "Edital nº 37/2026",
-   "objeto": "Aquisição de Órteses, Próteses e Meios Auxiliares de Locomoção (OPMs).",
-   "exige": [
-    "Garantia contratual"
-   ],
-   "trechos": {
-    "Garantia contratual": [
-     ".v.a\", a contratada devera se deslocar ate o hmsj para realizar as afericoes. e obrigatorio agendamento previo realizado pelo e-mail hmsj.uao.apa@joinville.sc.gov.br ou telefone (47) 3441-6633. 5.4 - garantia da contratacao: os produtos deverao ter garantia legal, nos moldes do codigo de defesa do consumidor, entretanto, caso o fabricante dos produtos conceda garantia contratual, esta deve ser som"
-    ]
-   }
-  },
-  {
-   "path": "83021808000182/2026/768",
-   "municipio": "Chapecó",
-   "uf": "SC",
-   "edital": "Edital nº 489/2026",
-   "objeto": "[Portal de Compras Públicas] - AQUISIÇÃO DE EQUIPAMENTOS E ACESSÓRIOS PARA LIMPEZA E CONSERVAÇÃO, MOBILIÁRIO INFANTIL E ITENS DE APOIO OPERACIONAL E INSTITUCION",
-   "exige": [
-    "Amostra",
-    "Garantia contratual"
-   ],
-   "trechos": {
-    "Amostra": [
-     "o previa da contratante, permanecendo a contratada integralmente responsavel pelo fornecimento, pela integridade dos produtos e pelo cumprimento de todas as obrigacoes assumidas. 4.4 da exigencia de amostras a apresentacao de amostras e necessaria para que a administracao possa aferir a compatibilidade material entre o objeto ofertado pelo licitante e a solucao habil a satisfazer sua necessidade n",
-     "ermanecendo a contratada integralmente responsavel pelo fornecimento, pela integridade dos produtos e pelo cumprimento de todas as obrigacoes assumidas. 4.4 da exigencia de amostras a apresentacao de amostras e necessaria para que a administracao possa aferir a compatibilidade material entre o objeto ofertado pelo licitante e a solucao habil a satisfazer sua necessidade nos casos onde a mera anali"
-    ],
-    "Garantia contratual": [
-     "s deverao possuir garantia minima conforme a natureza de cada item, observando- se, no minimo, o prazo legal previsto no codigo de defesa do consumidor — lei nº 8.078/1990 —, sem prejuizo de eventual garantia contratual superior ofertada pelo fabricante ou pela contratada. 14.2 considerando a diversidade dos produtos contemplados na contratacao, destinados ao uso continuo nas instituicoes educativ"
-    ]
-   }
-  },
   {
    "path": "05510098000140/2026/50",
    "municipio": "São Paulo",
@@ -310,6 +275,22 @@
    }
   },
   {
+   "path": "75132860000188/2026/109",
+   "municipio": "Alvorada do Sul",
+   "uf": "PR",
+   "edital": "Aviso de Contratação Direta nº 0000019/2026",
+   "objeto": "Aquisição de mobiliário para atendimento das necessidades da unidade de acolhimento",
+   "exige": [
+    "Amostra"
+   ],
+   "trechos": {
+    "Amostra": [
+     "pecifico, sendo aceitos produtos de diferentes fabricantes, desde que atendam integralmente as especificacoes tecnicas e aos padroes minimos de qualidade estabelecidos neste termo de referencia. 5.4. amostras, prova de conceito ou prova de qualidade exigencia: exigencia: aplicavel – apresentacao de catalogo ou ficha tecnica. sera exigida a apresentacao de catalogo, ficha tecnica ou material inform",
+     "pecifico, sendo aceitos produtos de diferentes fabricantes, desde que atendam integralmente as especificacoes tecnicas e aos padroes minimos de qualidade estabelecidos neste termo de referencia. 5.4. amostras, prova de conceito ou prova de qualidade exigencia: exigencia: aplicavel – apresentacao de catalogo ou ficha tecnica. sera exigida a apresentacao de catalogo, ficha tecnica ou material inform"
+    ]
+   }
+  },
+  {
    "path": "91110296000159/2026/205",
    "municipio": "Nova Roma do Sul",
    "uf": "RS",
@@ -482,6 +463,53 @@
     "Amostra": [
      "tacao tecnica nao sera acompanhada presencialmente pelos interessados, inclusive pelos licitantes, pois consiste na analise interna de documentos encaminhados por meio eletronico, sem apresentacao de amostras fisicas ou realizacao de testes presenciais a serem acompanhados. a comissao designada confrontara as informacoes apresentadas com cada requisito do termo de referencia (anexo ii), mediante m",
      "tacao tecnica nao sera acompanhada presencialmente pelos interessados, inclusive pelos licitantes, pois consiste na analise interna de documentos encaminhados por meio eletronico, sem apresentacao de amostras fisicas ou realizacao de testes presenciais a serem acompanhados. a comissao designada confrontara as informacoes apresentadas com cada requisito do termo de referencia (anexo ii), mediante m"
+    ]
+   }
+  },
+  {
+   "path": "92963560000160/2026/1623",
+   "municipio": "Porto Alegre",
+   "uf": "RS",
+   "edital": "Edital nº 397/2026",
+   "objeto": "[Portal de Compras Públicas] - Aquisição de eletrodomésticos, equipamentos de cozinha e climatização, para a Administração Pública municipal.",
+   "exige": [
+    "Amostra"
+   ],
+   "trechos": {
+    "Amostra": [
+     ". 20. deve acompanhar todos os cabos necessarios para o perfeito funcionamento de todas as suas funcionalidades. 21. caso a comissao de licitacao considere necessario, o licitante devera fornecer uma amostra do material em sete dias uteis apos solicitado, a fim de comprovar sua adequacao aos requisitos/especificacoes. documentacao a ser anexada a proposta (obrigatorio): 22. deve informar na propos"
+    ]
+   }
+  },
+  {
+   "path": "12474705000120/2027/61",
+   "municipio": "Botucatu",
+   "uf": "SP",
+   "edital": "Edital nº 345/2027",
+   "objeto": "AQUISIÇÃO FUTURA DE MATERIAIS MÉDICO-HOSPITALARES (SISTEMA DE CÂNULA COM PRESSÃO CONTÍNUA DE AR, ETC)",
+   "exige": [
+    "Amostra"
+   ],
+   "trechos": {
+    "Amostra": [
+     "nto ao cumprimento das especificacoes do objeto, podera ser colhida a manifestacao escrita do setor requisitante ou da area especializada no objeto. 7.13. considerando a exigencia de apresentacao de amostra(s) na documentacao que integra este edital como anexo, por ocasiao do julgamento das propostas, sera exigido do licitante classificado em primeiro lugar a sua realizacao, conforme procedimento ",
+     "ntratante. 3.3.5. item 1: serao aceitos canulas com conectores de cor diferente do solicitado em descritivo. 3.3.6. serao aceitos sistemas de canula com ou sem valvula de seguranca. 3.3.7. analise de amostras: para os itens definidos como criticos, sera exigida a apresentacao de amostras para analise tecnica, conforme criterios, condicoes e prazos estabelecidos neste termo de referencia. 3.4. requ"
+    ]
+   }
+  },
+  {
+   "path": "82892357000196/2026/91",
+   "municipio": "Rancho Queimado",
+   "uf": "SC",
+   "edital": "Edital nº PE 46/2026",
+   "objeto": "Registro de preços para futura e eventual aquisição de laboratórios de ciências completos para duas unidades da rede municipal de ensino de Rancho Queimado/SC, ",
+   "exige": [
+    "Amostra"
+   ],
+   "trechos": {
+    "Amostra": [
+     " em primeiro lugar devera apresenta-la na fase de julgamento, antes da habilitacao, conforme disciplinado no termo de referencia, sob pena de nao aceitacao da proposta. somente apos a aprovacao da(s) amostra(s) o licitante sera convocado para a fase de habilitacao. 7.15. por meio de mensagem no sistema, sera divulgado o local e horario de realizacao do procedimento para a avaliacao das amostras, c",
+     "atada todas as despesas de transporte, carga, descarga, montagem, instalacao, impostos, estadias e deslocamentos, inclusive da equipe responsavel pela formacao e pelo acompanhamento pedagogico. 4.13. amostras: 4.13.1. o licitante classificado em primeiro lugar, apos a analise de aceitabilidade do preco, sera convocado a apresentar amostras dos itens 02, 04, 18, 20, 22, 23, 24, 26, 28, 29, 32, 40, "
     ]
    }
   },
