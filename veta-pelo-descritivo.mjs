@@ -220,6 +220,24 @@ const SUSPENSAS = lista('CATEGORIAS_SUSPENSAS');
 // Laranjeiras/PR, PE 46/2026; usuario, 19/11/2026: "o edital nao e em Lote", e o card e o resumo mostravam
 // 118 itens que nao cotamos). Aqui o card fica so com os itens do radar.
 const POR_ITEM = new Set(['95587648000112/2026/86']);
+// E O LOTE ANOTADO A MAO ("lotes" no descritivos-manuais.json, lote -> faixa de itens do PNCP,
+// "67-90"), quando a composicao dos grupos so esta num arquivo que o recorte nao le: o IFSP (Sao
+// Paulo/SP, pregao 165) julga os itens 1 a 66 por item e os itens 67 a 212 em 12 grupos de menor preco
+// global, e a tabela "Item Descricao Grupo" esta so no Apendice I do termo, de 97 paginas (09/12/2026).
+// O item fora das faixas e avulso: nao puxa ninguem para o card. Vale no lugar dos detectores.
+let MANUAIS = {};
+try { MANUAIS = JSON.parse(fs.readFileSync(path.join(DIR, 'descritivos-manuais.json'), 'utf8')); } catch { /* sem lista */ }
+function lotesAMao(caminho) {
+  const l = (MANUAIS[caminho] || {}).lotes;
+  if (!l) return null;
+  const mapa = new Map();
+  for (const [lote, faixas] of Object.entries(l))
+    for (const f of String(faixas).split(',')) {
+      const [a, b] = f.trim().split('-').map(Number);
+      for (let n = a; n <= (b || a); n++) mapa.set(n, +lote);
+    }
+  return mapa.size ? mapa : null;
+}
 // o objeto de edital veterinario, em que a balanca e de animal (varredura.mjs, OBJ_VETERINARIO)
 const OBJ_VETERINARIO = eval(fonte.match(/const OBJ_VETERINARIO = (\/.*\/[a-z]*);/)[1]);
 // e a faixa de preco que fora de RS e SC so entra com volume (varredura.mjs, FAIXA_SO_COM_VOLUME)
@@ -417,6 +435,8 @@ const ficam = [];
 // (LT) ou do edital por lote que nao deu para confirmar (ED): o veta os refaz a
 // cada execucao, entao primeiro saem os da execucao anterior.
 const DO_LOTE = new Set(['LT', 'ED']);
+// (o movel na abertura do descritivo, para o item de outra categoria: ver o filtro abaixo)
+const MOVEL_NA_ABERTURA = /^[^a-z]*(?:mesas?|cadeiras?|bancos?|banquetas?|longarinas?|armarios?|estantes?|gaveteiros?|poltronas?|sofas?|carteiras? escolar(?:es)?)\b/;
 for (const e of dados.editais) e[C.itens] = e[C.itens].filter(it => !DO_LOTE.has(it[0]));
 
 // A LETRA ACENTUADA QUE O PNCP PERDEU no nome do item: "CAPACIDADE DE
@@ -593,6 +613,13 @@ for (const e of dados.editais) {
       // edital sao biombo, mesa ginecologica, rolo de pilates, tapete sensorial,
       // fazendinha... (28/10/2026). Em 87 balancas da lista, todas citavam a balanca.
       || (it[0] === 'BL' && !/balanca/.test(d) && 'o edital descreve outro produto, nao uma balanca')
+      // e o item de outra categoria que o edital descreve como MOVEL, sem citar o produto
+      // do catalogo: o item 61 do IFSP (Sao Paulo/SP, pregao 165) e "Fogão Elétrico,
+      // Tipo/Modelo: Rechaud K-Pot" no PNCP, com 345 unidades a R$ 1.992,68, e "MESA PARA
+      // REFEITÓRIO COM BANCOS ACOPLADOS, COM 8 LUGARES ... em madeira MDP" no termo
+      // (09/12/2026). A mesa inox continua na regra de cima.
+      || (it[0] !== 'MI' && MOVEL_NA_ABERTURA.test(d.slice(0, 40)) && !CAT.some(([c, ts]) => c === it[0] && ts.some(t => d.includes(t)))
+        && 'o edital descreve um movel, nao o produto do catalogo')
       // (e a mobilidade, que tem de comecar pelo produto: 28/10/2026)
       || (it[0] === 'MO' && !MO_NA_FRENTE.test(norm(it[3])) && !MO_NA_FRENTE.test(d) && 'outro produto que so cita muleta, andador ou cadeira')
       // e a lava-loucas em QUALQUER categoria, quando o texto do edital abre com
@@ -703,10 +730,11 @@ for (const e of ficam) {
   // 186/2026) saiu ilegivel do PDF, e o card mostrava o lote 5 sem o fogareiro e sem os
   // lotes — usuario, 02/12/2026: "e o edital e separado em lotes, entao ajeite isso tambem")
   const semLote = () => { for (const x of v.itens) if (x[7] || x[8]) { x[7] = null; x[8] = null; lotesMarcados++; } };
-  if (!vendaPorLote(norm(texto)) && (declaraPorItem(norm(texto)) || !lotesPeloRotulo(todos))) continue;
+  const aMao = lotesAMao(e[C.path]);
+  if (!aMao && !vendaPorLote(norm(texto)) && (declaraPorItem(norm(texto)) || !lotesPeloRotulo(todos))) continue;
   // UM PRODUTO POR LOTE, com o numero do item: disputa-se item a item, e o card fica so com
   // os nossos (Rio Azul/PR, pregao 127/2026, 07/12/2026)
-  if (umProdutoPorLote(todos, texto)) { semLote(); console.log(`um produto por lote · ${e[C.municipio]}/${e[C.uf]} ${e[C.edital]}: so os itens do radar`); continue; }
+  if (!aMao && umProdutoPorLote(todos, texto)) { semLote(); console.log(`um produto por lote · ${e[C.municipio]}/${e[C.uf]} ${e[C.edital]}: so os itens do radar`); continue; }
   const nossos = new Set(e[C.itens].map(it => +it[5]));
   // O lote, de quem o mostra com mais seguranca para o menos: o rotulo do PNCP
   // que ja traz "LOTE 2 - ..." (Cruzaltense/RS), os totais impressos por lote,
@@ -716,7 +744,7 @@ for (const e of ficam) {
   // (Ivai/PR) e a tabela com a coluna do grupo (Caxias do Sul/RS, pregao 145).
   // Todos de 09/10/2026; cada um so responde quando todos os itens do PNCP
   // acham o seu lote, e nenhum adivinha.
-  const lote = lotesPeloRotulo(todos) || lotesPelosTotais(todos, totaisPorLote(texto))
+  const lote = aMao || lotesPeloRotulo(todos) || lotesPelosTotais(todos, totaisPorLote(texto))
     || lotesPelaColunaDoLote(todos, texto) || lotesPelaLinhaComLote(todos, texto)
     || lotesPorFaixa(todos, texto) || lotesPorSecao(todos, texto) || lotesPelaTabelaDeGrupo(todos, texto)
     // (e as formas de 21/10/2026: o texto do proprio item, as faixas de itens do
@@ -726,7 +754,7 @@ for (const e of ficam) {
     || lotesPeloCabecalhoDoGrupo(todos, texto)
     || lotesPelaTabelaLoteItem(todos, texto) || lotesPelaTabelaLoteItemNome(todos, texto) || lotesPelaLinhaLoteNome(todos, texto) || lotesUmItemPorLote(todos, texto)
     || lotesLoteUnico(todos, texto);
-  if (loteEOItem(lote) && lote.size > 1) { semLote(); console.log(`um produto por lote · ${e[C.municipio]}/${e[C.uf]} ${e[C.edital]}: so os itens do radar`); continue; }
+  if (!aMao && loteEOItem(lote) && lote.size > 1) { semLote(); console.log(`um produto por lote · ${e[C.municipio]}/${e[C.uf]} ${e[C.edital]}: so os itens do radar`); continue; }
   let entram, cod;
   // (no topico das batedeiras os outros itens do lote nao entram no card: so
   // quantos sao, na coluna loteOutros — usuario, 01/12/2026: "se no edital tiver

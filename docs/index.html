@@ -1713,19 +1713,22 @@ function descreveConvertido(r){
   if(c.partes && c.partes.length > 1){
     var grupos = [], conta = {};
     c.partes.forEach(function(p){ if(!conta[p.parte]){ conta[p.parte] = 0; grupos.push(p.parte); } conta[p.parte]++; });
+    // o que ficou de fora pelo tamanho (edital-pdf.mjs, 09/12/2026): continua no PNCP
+    var fora = (c.fora || []).length ? " Ficou de fora, pelo tamanho, e está no PNCP: "
+         + c.fora.map(function(f){ return f.nome + " (" + String(f.mb).replace(".", ",") + " MB)"; }).join("; ") + "." : "";
     // os documentos que o órgão publicou SEPARADOS no PNCP, juntos (16/10/2026)
     // os que estao so no portal da disputa (arquivos-do-portal.json, 21/10/2026)
     if(c.portal) return "Os documentos estão na plataforma " + c.portal + " (o PNCP só traz o aviso); este PDF junta os "
          + c.partes.length + " documentos de lá, nesta ordem: "
          + grupos.map(function(g){ return g + (conta[g] > 1 ? " (" + conta[g] + ")" : ""); }).join(", ")
-         + " — " + c.paginas + " páginas.";
+         + " — " + c.paginas + " páginas." + fora;
     if(c.separados) return "O órgão publicou os documentos em " + c.separados + " arquivos separados no PNCP; este PDF junta os "
          + c.partes.length + " documentos, nesta ordem: "
          + grupos.map(function(g){ return g + (conta[g] > 1 ? " (" + conta[g] + ")" : ""); }).join(", ")
-         + " — " + c.paginas + " páginas.";
+         + " — " + c.paginas + " páginas." + fora;
     return "O órgão publicou em " + de + "; este PDF junta os " + c.partes.length + " documentos do pacote, nesta ordem: "
          + grupos.map(function(g){ return g + (conta[g] > 1 ? " (" + conta[g] + ")" : ""); }).join(", ")
-         + " — " + c.paginas + " páginas.";
+         + " — " + c.paginas + " páginas." + fora;
   }
   var como = /convertido/.test(c.origem || "") ? "convertido para PDF" : "tirado de dentro do " + de;
   return "O órgão publicou em " + de + "; este é o " + (c.nome || "edital") + " "

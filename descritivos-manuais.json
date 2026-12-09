@@ -5339,5 +5339,38 @@
         "texto": "BATEDEIRA INDUSTRIAL 5L Especificação: Batedeira planetária, com capacidade mínima de 5 litros, destinada ao preparo de massas leves, médias e pesadas, com as seguintes especificações técnicas mínimas: Capacidade: tigela com capacidade mínima de 5 litros. Material da tigela: aço inoxidável, removível, resistente à corrosão e de fácil higienização. Estrutura: corpo fabricado em material resistente, adequado ao uso frequente em cozinhas institucionais. Sistema de funcionamento: movimento planetário, proporcionando mistura homogênea dos ingredientes. Potência: mínima de 500 W. Velocidades: mínimo de 6 níveis de velocidade, com controle ajustável. Acessórios: mínimo de 3 batedores intercambiáveis, sendo globo para massas leves, pá ou raquete para misturas médias e gancho para massas pesadas. Segurança: sistema de fixação da tigela e estabilidade durante o funcionamento. Alimentação elétrica: 220 V, 60 Hz. Fornecimento: equipamento novo, de primeiro uso, acompanhado de acessórios, manual de instruções e documentação do fabricante. Garantia: mínima de 12 meses contra defeitos de fabricação. Comprovação técnica: poderá ser solicitado catálogo, manual ou ficha técnica oficial do fabricante, comprovando o atendimento às características exigidas. Serão aceitos equipamentos de diferentes marcas e modelos, desde que atendam ou superem as especificações mínimas estabelecidas."
       }
     }
+  },
+  "10882594000165/2026/808": {
+    "edital": "IFSP, São Paulo/SP, Pregão Eletrônico 165/2026",
+    "conferido": "2026-12-09",
+    "itens": {
+      "3": {
+        "qtd": 55,
+        "valor": 7161,
+        "fonte": "Apêndice I do termo de referência (\"Especificações técnicas e identificação visual dos itens\"), item 3: a planilha do Anexo IV, de onde o texto saía, traz no fim uma frase que não é especificação e não está no apêndice; 09/12/2026 (\"Esse código aparece em documentos de contratação pública para geladeiras frost free duplex...\")",
+        "texto": "Refrigerador doméstico, capacidade aproximada de 410 L, tipo vertical, características adicionais: duplex, frost free e degelo automático. Marca referência: Consul, Brastemp, Eletrolux ou similar"
+      },
+      "17": {
+        "qtd": 37,
+        "valor": 1741.34,
+        "fonte": "Apêndice I do termo de referência (\"Especificações técnicas e identificação visual dos itens\"), item 17: a planilha do Anexo IV, de onde o texto saía, traz no fim uma frase que não é especificação e não está no apêndice; 09/12/2026 (\"Fontes públicas recentes trazem especificações praticamente coincidentes...\")",
+        "texto": "Liquidificador industrial, com capacidade nominal mínima de 10 litros, copo totalmente confeccionado em aço inoxidável, com superfície lisa externa que facilite a higienização. Conjunto de hélice/lâminas em aço inoxidável, com resistência adequada ao uso contínuo em cozinhas industriais. Motor com potência mínima de 0,5 CV, frequência de 60 Hz, tensão 127 V ou 220 V, conforme demanda da contratante, ou bivolt, quando disponível pelo fabricante. Rotação aproximada de 3500 rpm. Dimensões aproximadas compatíveis com equipamentos de bancada dessa capacidade. O equipamento deverá ser fornecido com manual em português e garantia mínima de 12 meses. Serão admitidas variações dimensionais compatíveis com o padrão do fabricante, desde que mantidas a capacidade nominal e a robustez do equipamento."
+      }
+    },
+    "lotes": {
+      "1": "67-90",
+      "2": "91-103",
+      "3": "104-112",
+      "4": "113-126",
+      "5": "127-135",
+      "6": "136-153",
+      "7": "154-161",
+      "8": "162-180",
+      "9": "181-187",
+      "10": "188-191",
+      "11": "192-208",
+      "12": "209-212"
+    },
+    "fonteLotes": "Apêndice I do termo de referência, \"Totalização por item\" (coluna Grupo) e \"Quadro-resumo de valores por grupo\": itens 1 a 66 avulsos (menor preço por item), Grupos 1 a 12 nos itens 67 a 212 (menor preço global do grupo), 146 itens, conferidos grupo a grupo com o quadro-resumo; 09/12/2026"
   }
 }

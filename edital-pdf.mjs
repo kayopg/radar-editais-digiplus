@@ -108,6 +108,10 @@ export function parteDoPacote(nome) {
   // caia em "Outros", Parecis/RO, 03/12/2026)
   const s = norm(String(nome).split('/').pop()).replace(/_+/g, ' ');
   if (/(?:^|[^a-z])etp(?:[^a-z]|$)|estudo tecnico/.test(s)) return 5;
+  // a analise da minuta nao e o termo: "analise minuta TR 158154-243-2026.pdf", que o
+  // PNCP cadastra como Termo de Referencia, e a revisao da minuta (IFSP, Sao Paulo/SP,
+  // pregao 165, 09/12/2026). Vai para o fim, com o resto.
+  if (/(?:^|[^a-z])analise\s+(?:d[aoe]s?\s+)?minuta/.test(s)) return 6;
   // so a palavra "ata": "Edital ... para Registro de Precos" e edital
   if (/(?:^|[^a-z])ata(?:[^a-z]|$)/.test(s)) return 3;
   // (a nota de empenho faz as vezes do contrato: "Anexo II - Minuta Nota de
@@ -120,6 +124,9 @@ export function parteDoPacote(nome) {
   // Descricao detalhada dos itens", Santa Maria/RS)
   if (/termo\s+(?:de\s+)?ref|(?:^|[^a-z])tr(?:[\s_.-]|\d{5})|projeto basico|especificac|esp\.? tecnica|descritiv|descricao detalhada|memorial|relacao d[oe]s? itens/.test(s)) return 1;
   if (/declarac|modelo|proposta|procurac|credenciamento|carta (?:de|para)|formulario/.test(s)) return 2;
+  // o apendice e do termo: "Apendice I SRP 165-2026.pdf", as especificacoes tecnicas
+  // dos itens, 97 paginas (IFSP, Sao Paulo/SP, pregao 165, 09/12/2026)
+  if (/(?:^|[^a-z])apendice(?:[^a-z]|$)/.test(s)) return 1;
   if (/(?:^|[^a-z])(?:decreto|portaria|parecer|matriz de risco|mapa de riscos?)(?:[^a-z]|$)/.test(s)) return 6;
   // a resposta de esclarecimento ou de impugnacao fala "do edital" no nome e nao e
   // ele: vai para o fim, com o resto ("RESPOSTA DE ESCLARECIMENTO E INFORMAÇÃO
@@ -196,7 +203,8 @@ function pdfDasPaginas(pacotes) {
 // Os documentos do pacote (e dos pacotes de dentro dele), em PDF, na ordem do
 // usuario, e o PDF unico. Sem edital nem termo de referencia no pacote,
 // devolve null: o zip so de decreto (Corrego Danta/MG) nao vira "o edital".
-async function juntaPacote(entradas) {
+// teto: o tamanho maximo do PDF unico, em bytes (ver mais abaixo).
+async function juntaPacote(entradas, teto = Infinity) {
   const todas = [];
   const desce = (lista, fundo, pasta) => {
     for (const x of lista) {
@@ -208,7 +216,7 @@ async function juntaPacote(entradas) {
         if (dentro) desce(dentro, fundo - 1, x.nome + '/');
         continue;
       }
-      if (ext === 'pdf' || CONVERSIVEIS.has(ext)) todas.push({ x, ext, nome: pasta + x.nome, i: todas.length });
+      if (ext === 'pdf' || CONVERSIVEIS.has(ext)) todas.push({ x, ext, nome: pasta + x.nome, i: todas.length, dentro: !!pasta });
     }
   };
   desce(entradas, 1, '');
@@ -217,20 +225,29 @@ async function juntaPacote(entradas) {
   // codigo do sistema no fim, em PDF — Telebras, Brasilia/DF): fica o PDF
   const base = u => norm(u.nome.split('/').pop()).replace(/\.[a-z0-9]+$/, '').trim();
   const pdfs = todas.filter(u => u.ext === 'pdf').map(base);
+  // e o arquivo de dentro do zip que o orgao tambem publicou solto, com o mesmo nome:
+  // o zip do estudo tecnico do IFSP (Sao Paulo/SP, pregao 165) traz de novo o
+  // "Equipamentos - Restaurante Estudantil f.pdf", 6 MB, em outra versao (09/12/2026).
+  // Fica o solto (o nome solto pode vir com o tipo do PNCP na frente: "Outros
+  // Documentos - Equipamentos ...").
+  const soltos = todas.filter(u => !u.dentro).map(base);
+  const repeteSolto = u => u.dentro && soltos.some(p => p === base(u) || p.endsWith(' - ' + base(u)));
   // Dentro do grupo, a ordem em que o pacote apresenta: o nome do arquivo com os
   // numeros comparados como numero ("02 - Anexo A - Termo de Referencia" antes
   // de "02.1 - Anexo I do TR", "02.10" depois de "02.9"); quando os dois tem
   // numero de anexo, ele decide ("Anexo IX" depois de "Anexo V").
-  const docs = todas.filter(u => u.ext === 'pdf' || !pdfs.some(p => p === base(u) || p.startsWith(base(u) + ' ')))
+  const docs = todas.filter(u => (u.ext === 'pdf' || !pdfs.some(p => p === base(u) || p.startsWith(base(u) + ' '))) && !repeteSolto(u))
     .map(u => ({ ...u, parte: parteDoPacote(u.nome), anexo: numeroDoAnexo(u.nome),
       // no grupo do edital, o edital antes do aviso ("Aviso PE RP 490 2026", Uberlandia/MG)
-      principal: parteDoPacote(u.nome) === 0 && !/edital/.test(norm(u.nome.split("/").pop())) ? 1 : 0 }))
+      // e no do termo, o termo antes dos apendices dele (IFSP, 09/12/2026)
+      principal: (parteDoPacote(u.nome) === 0 && !/edital/.test(norm(u.nome.split("/").pop())))
+        || (parteDoPacote(u.nome) === 1 && /(?:^|[^a-z])apendice(?:[^a-z]|$)/.test(norm(u.nome.split('/').pop()).replace(/_+/g, ' '))) ? 1 : 0 }))
     .sort((a, b) => a.parte - b.parte || a.principal - b.principal
       || (a.anexo != null && b.anexo != null ? a.anexo - b.anexo : 0)
       || a.nome.split('/').pop().localeCompare(b.nome.split('/').pop(), 'pt-BR', { numeric: true, sensitivity: 'base' })
       || a.i - b.i);
   if (!docs.some(u => u.parte <= 1)) return null;
-  const pacotes = [], partes = [];
+  const pacotes = [], partes = [], tamanhos = [];
   // o mesmo arquivo duas vezes (no pacote e solto no PNCP, ou cadastrado duas
   // vezes: Goiania/GO, edital 353) entra uma vez so
   const vistos = new Set();
@@ -247,10 +264,29 @@ async function juntaPacote(entradas) {
       if (!pac.paginas.length) continue;
       pacotes.push(renumera(pac, pacotes.length));
       partes.push({ nome: u.nome.split('/').pop(), parte: PARTES[u.parte], paginas: pac.paginas.length });
+      tamanhos.push(bytes.length);
     } catch (err) { console.log(`      (nao abre como PDF: ${u.nome.split('/').pop()} · ${err.message})`); }
   }
   if (!partes.some(p => p.parte === PARTES[0] || p.parte === PARTES[1])) return null;
-  return { bytes: pdfDasPaginas(pacotes), nome: partes[0].nome, origem: 'pacote inteiro', partes };
+  // ACIMA DO TETO, SAEM OS "OUTROS" MAIORES (usuario, 09/12/2026: "este edital ficou
+  // sem o termo de referencia/estudo tecnico preliminar"). O IFSP (Sao Paulo/SP,
+  // pregao 165) publica 14 arquivos, 33,5 MB juntos; com o teto de 25 MB o PDF unico
+  // nao saia e o botao entregava so o edital. Edital, termo, declaracoes, ata,
+  // contrato e estudo tecnico ficam sempre; do resto (pesquisa de precos, planilhas,
+  // relatorios) sai o maior, um de cada vez, ate caber. O que saiu fica anotado
+  // ("fora") e o site diz que esta no PNCP.
+  let bytes = pdfDasPaginas(pacotes);
+  const fora = [];
+  while (bytes.length > teto) {
+    let k = -1;
+    partes.forEach((p, i) => { if (p.parte === PARTES[6] && (k < 0 || tamanhos[i] > tamanhos[k])) k = i; });
+    if (k < 0) break;
+    fora.push({ nome: partes[k].nome, mb: +(tamanhos[k] / 1048576).toFixed(1) });
+    console.log(`      (fica de fora pelo tamanho: ${partes[k].nome}, ${(tamanhos[k] / 1048576).toFixed(1)} MB)`);
+    pacotes.splice(k, 1); partes.splice(k, 1); tamanhos.splice(k, 1);
+    bytes = pdfDasPaginas(pacotes);
+  }
+  return { bytes, nome: partes[0].nome, origem: 'pacote inteiro', partes, ...(fora.length ? { fora } : {}) };
 }
 
 function tipoDe(bytes) {
@@ -414,7 +450,7 @@ async function juntaSeparados(e, lista, urlDe) {
     if (!ext) continue;
     entradas.push({ nome: nomeNoPacote(f.titulo, f.tipo) + '.' + ext, abre: () => b });
   }
-  const junto = entradas.length >= 2 ? await juntaPacote(entradas) : null;
+  const junto = entradas.length >= 2 ? await juntaPacote(entradas, TETO_MB * 1024 * 1024) : null;
   const portal = (lista.find(f => f.portal) || {}).portal;
   return junto && junto.partes.length >= 2
     ? { ...junto, origem: portal ? 'arquivos do portal ' + portal : 'arquivos separados do PNCP', separados: lista.length, ...(portal ? { portal } : {}) } : null;
@@ -458,7 +494,7 @@ for (const e of dados.editais) {
         const le = await LE.abre(junto.bytes);
         saida[e[C.path]] = { nome: junto.nome.split('/').pop(), origem: junto.origem, paginas: le.total, arq: e[C.arquivoSeq] || 1,
                              de: String(e[C.arquivoExtensao] || '').toLowerCase(), v: VERSAO, arqs: chaveDosArquivos(lista),
-                             separados: junto.separados, ...(junto.portal ? { portal: junto.portal } : {}), partes: junto.partes, bytes: gravaPdf(DOCS, e[C.path], Buffer.from(junto.bytes)) };
+                             separados: junto.separados, ...(junto.portal ? { portal: junto.portal } : {}), partes: junto.partes, ...(junto.fora ? { fora: junto.fora } : {}), bytes: gravaPdf(DOCS, e[C.path], Buffer.from(junto.bytes)) };
         total += junto.bytes.length; feitos++; juntados++;
         console.log(`  ${nome} · ${junto.origem} (${lista.length}) · ${le.total} pag · ${(junto.bytes.length / 1024).toFixed(0)} KB\n      `
           + junto.partes.map(p => `${p.parte}: ${p.nome} (${p.paginas})`).join(' | '));
@@ -475,7 +511,7 @@ for (const e of dados.editais) {
     // teto fica so o edital, como antes.
     if (tipo === 'zip' || tipo === 'rar') {
       let junto = null;
-      try { const d = tipo === 'rar' ? abreRar(bruto) : abreZip(bruto); junto = d && await juntaPacote(d); } catch (err) { console.log(`      (pacote nao juntou: ${err.message})`); }
+      try { const d = tipo === 'rar' ? abreRar(bruto) : abreZip(bruto); junto = d && await juntaPacote(d, TETO_MB * 1024 * 1024); } catch (err) { console.log(`      (pacote nao juntou: ${err.message})`); }
       if (junto && junto.bytes.length <= TETO_MB * 1024 * 1024) achado = junto;
       else if (junto) console.log(`      pacote inteiro com ${(junto.bytes.length / 1024 / 1024).toFixed(1)} MB passa do teto de ${TETO_MB} MB — fica so o edital`);
     }
@@ -498,7 +534,7 @@ for (const e of dados.editais) {
     }
     saida[e[C.path]] = { nome: achado.nome.split('/').pop(), origem: achado.origem, paginas: le.total, arq: e[C.arquivoSeq] || 1,
                          de: String(e[C.arquivoExtensao] || '').toLowerCase(), v: VERSAO,
-                         ...(achado.partes ? { partes: achado.partes } : {}),
+                         ...(achado.partes ? { partes: achado.partes } : {}), ...(achado.fora ? { fora: achado.fora } : {}),
                          bytes: gravaPdf(DOCS, e[C.path], Buffer.from(achado.bytes)) };
     total += achado.bytes.length; feitos++;
     console.log(`  ${nome} · ${achado.origem} · ${achado.nome.split('/').pop()} · ${le.total} pag · ${(achado.bytes.length / 1024).toFixed(0)} KB`

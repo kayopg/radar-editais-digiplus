@@ -4520,7 +4520,7 @@ try { manuais = JSON.parse(fs.readFileSync(path.join(DIR, 'descritivos-manuais.j
 
 const revisaOrtografia = criaRevisor(Object.values(base.editais).flatMap(v => (v.secoes || []).map(s => s.texto)));
 
-let itensDentroDeOutro = 0, avisosPedidos = 0, rotulosNoEdital = 0, linhasDePreco = 0, linhasDoLote = 0, sobrasDeFolha = 0, descricaoDepoisDoPreco = 0, continuacoesDaFolha = 0, seguintesCortados = 0, comTexto = 0, semTexto = 0, itensTotal = 0, itensRicos = 0, doCatalogo = 0, cabecasRecuperadas = 0, linhasTrocadas = 0, habilitacaoTirada = 0, sobrasTiradas = 0, linhasPeloPreco = 0, linhasCompletadas = 0, restosPelaCopia = 0, linhasCurtas = 0;
+let itensDentroDeOutro = 0, avisosPedidos = 0, rotulosNoEdital = 0, linhasDePreco = 0, linhasDoLote = 0, sobrasDeFolha = 0, descricaoDepoisDoPreco = 0, continuacoesDaFolha = 0, seguintesCortados = 0, comTexto = 0, semTexto = 0, itensTotal = 0, itensRicos = 0, doCatalogo = 0, cabecasRecuperadas = 0, linhasTrocadas = 0, habilitacaoTirada = 0, sobrasTiradas = 0, linhasPeloPreco = 0, linhasCompletadas = 0, restosPelaCopia = 0, linhasCurtas = 0, cotasDoPrincipal = 0;
 
 // UM EDITAL, sobre o texto que vier: o termo de referencia sozinho ou o edital
 // inteiro (ver o laco logo abaixo). As etapas que olham o edital inteiro e o
@@ -7846,6 +7846,7 @@ function descricaoPartida(it, plano) {
   return '';
 }
 
+const rastroFinal = (e, it, etapa) => { if (process.env.DEPURA_ITEM === e[C.path] + '#' + it[0]) console.error('RASTRO', etapa + ':', String(it[6]).slice(-140)); };
 function etapasFinais(e, v, secoes) {
   // E, por fim, o item que o edital nao especifica em lugar nenhum: se o
   // proprio rotulo ja serve, ele vira o descritivo — marcado no indice 9, para
@@ -7859,6 +7860,36 @@ function etapasFinais(e, v, secoes) {
   const noRadar = new Set((e[C.itens] || []).filter(r => r[0] !== 'LT' && r[0] !== 'ED').map(r => String(r[5])));
   let planoDoEdital = null, timbresDaqui = null;
   const planoCorrido = String(secoes || '').replace(/\s+/g, ' ');
+  // A COTA RESERVADA CADASTRADA COMO OUTRO ITEM (09/12/2026): o IFSP (Sao Paulo/SP,
+  // pregao 165) cadastra a cota de cada item como item a parte, "vinculado ao
+  // respectivo item principal (itens 213 a 221)", com o mesmo nome e o mesmo preco no
+  // PNCP, e o termo so especifica o principal. A cota saia com o texto do catalogo
+  // (o do relatorio de cotacoes, ou o do PNCP com o aviso). Com o mesmo nome, o mesmo
+  // preco, quantidade menor e o edital falando em cota reservada, a cota leva a
+  // especificacao do principal — quando a dela esta vazia ou e so o catalogo.
+  if (/cota\s+reservada/i.test(planoCorrido)) {
+    const ehCatalogo = it => {
+      const d = soLetrasEspaco(it[6]).split(' ').filter(w => w.length >= 3);
+      if (!d.length) return true;
+      const r = new Set(soLetrasEspaco(it[1]).split(' '));
+      return d.filter(w => r.has(w)).length >= d.length * 0.8;
+    };
+    const grupos = new Map();
+    for (const it of v.itens) {
+      const nome = soLetrasEspaco(it[1]);
+      if (nome.length < 15 || !(+it[4] > 0)) continue;
+      const k = nome + '|' + (+it[4]).toFixed(2);
+      if (!grupos.has(k)) grupos.set(k, []);
+      grupos.get(k).push(it);
+    }
+    for (const lista of grupos.values()) {
+      if (lista.length !== 2) continue;
+      const [p, c] = [...lista].sort((a, b) => a[0] - b[0]);
+      if (!(+c[2] < +p[2]) || !p[6] || ehCatalogo(p) || (c[6] && !ehCatalogo(c))) continue;
+      rastroFinal(e, c, 'antes da cota pelo principal');
+      c[6] = p[6]; cotasDoPrincipal++;
+    }
+  }
   for (const it of v.itens) {
     if (it[6] || (!rotuloServeDeDescritivo(it[1]) && !noRadar.has(String(it[0])))) continue;
     // o texto do edital antes do nome do PNCP (ver linhaCurtaDoEdital e descricaoPartida)
@@ -8030,6 +8061,7 @@ console.log(`${itensRicos} de ${itensTotal} itens ganharam descritivo completo`)
 console.log(`${doCatalogo} itens sem especificacao no edital ficaram com o rotulo do catalogo`);
 console.log(`${rotulosNoEdital} item(ns) com o nome do PNCP escrito inteiro no edital (sem o aviso)`);
 console.log(`${linhasCurtas} item(ns) com a linha curta do edital, ou a partida na virada da folha, no lugar do texto do PNCP`);
+console.log(`${cotasDoPrincipal} item(ns) de cota reservada com a especificacao do item principal`);
 console.log(`${avisosPedidos} item(ns) com o aviso de conferir no termo de referencia a pedido (descritivos-manuais.json, "avisos")`);
 console.log(`termo de referencia primeiro: ${doTermo} item(ns) com o texto do termo, ${doResto} com o de todos os arquivos`);
 console.log(cabecasRecuperadas + " descritivo(s) tiveram o nome do produto recuperado na frente");
