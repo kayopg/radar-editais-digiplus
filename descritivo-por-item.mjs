@@ -3788,6 +3788,34 @@ const QUANTIDADE_DO_BLOCO = /\s*Quantidade(?::|\s+de)\s+\d[\d.]*(?:\s*\([a-zà-�
 // 2 (dois) equipamentos." (Nova Roma do Sul/RS, edital 22, 30/11/2026; usuario:
 // "os itens ficaram com descritivos faltando")
 const CABECA_ITEM_MAIUSCULA = /^\s*ITEM\s/;
+// O BLOCO QUE ABRE COM A QUANTIDADE: "1.4. Descrição completa dos itens: ITEM 01 QUANTIDADE: 13
+// (TREZE) UNIDADES AR-CONDICIONADO SPLIT HI-WALL, INVERTER, 9.000BTUs Aparelho de ar-condicionado,
+// novo de primeiro uso... ITEM 02 QUANTIDADE: 02 (DUAS) UNIDADES ..." (Câmara de Eldorado/SP, pregão
+// 3/2026, 10/12/2026). O recorte ficava com a linha da tabela-resumo do objeto ("Ar-Condicionado Split
+// Hi-Wall, Inverter, 24.000 BTUs, ciclo só frio... Wi-Fi integrado Unid. 02 (duas)"), sem a garantia
+// de 5 anos do compressor, a serpentina de cobre e a assistência técnica no estado. Vale em sequência
+// desde o 1, três ou mais; o último fecha na cláusula seguinte do termo ("1.5. Os bens...").
+const CABECA_COM_QUANTIDADE = /(?:^|\s)ITEM\s+0*(\d{1,3})\s*[–—-]?\s*QUANTIDADE\s*:\s*\d[\d.]*\s*(?:\([^)]{2,30}\)\s*)?(?:UNIDADES?|UND|UN|PE[ÇC]AS?|CONJUNTOS?|KITS?|APARELHOS?|EQUIPAMENTOS?)\b\.?\s*/gi;
+function blocosComQuantidade(plano, timbres) {
+  const seq = [];
+  for (const m of plano.matchAll(CABECA_COM_QUANTIDADE)) if (+m[1] === seq.length + 1) seq.push(m);
+  if (seq.length < 3) return {};
+  const saida = {};
+  seq.forEach((m, i) => {
+    const de = m.index + m[0].length, prox = seq[i + 1];
+    let t = plano.slice(de, prox ? prox.index : de + 4000);
+    if (!prox) {
+      const fim = /\s\d{1,2}\.\d{1,2}\.?\s+(?=[A-ZÀ-Ú])/.exec(t);
+      if (!fim) return;
+      t = t.slice(0, fim.index);
+    }
+    // (com o timbre da folha que cai no meio ou no fim do bloco)
+    t = tiraTimbre(t.replace(/\s+/g, ' ').trim(), timbres).replace(/\s+/g, ' ').trim();
+    if (t.length >= 60) saida[+m[1]] = t;
+  });
+  return saida;
+}
+
 function blocosComEspecificacao(plano) {
   const cabecas = [];
   for (const m of plano.matchAll(CABECA_DE_BLOCO)) {
@@ -4598,7 +4626,8 @@ function recortaEdital(e, v, secoes) {
   {
     // (e os blocos do termo de referencia, Santa Maria/RS, 09/10/2026)
     // (e a tabela "Característica | Requisito mínimo exigido" do modelo da USP, 04/12/2026)
-    const tabela = { ...tabelaEbserh(textoPlano), ...blocosComEspecificacao(textoPlano), ...tabelaCaracteristica(textoPlano), ...paragrafosPorItem(textoPlano), ...(v.planilha || {}) };
+    // (e os blocos "ITEM 01 QUANTIDADE: 13 (TREZE) UNIDADES", Eldorado/SP, 10/12/2026)
+    const tabela = { ...tabelaEbserh(textoPlano), ...blocosComEspecificacao(textoPlano), ...tabelaCaracteristica(textoPlano), ...paragrafosPorItem(textoPlano), ...blocosComQuantidade(textoPlano, timbresDoEdital(secoes)), ...(v.planilha || {}) };
     if (tabelaBate(tabela, v.itens)) for (const it of v.itens) {
       if (!tabela[it[0]] || !serve(it[1], tabela[it[0]], true)) continue;
       if (!it[6]) itensRicos++;
