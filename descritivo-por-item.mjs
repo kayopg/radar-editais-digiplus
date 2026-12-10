@@ -4520,7 +4520,7 @@ try { manuais = JSON.parse(fs.readFileSync(path.join(DIR, 'descritivos-manuais.j
 
 const revisaOrtografia = criaRevisor(Object.values(base.editais).flatMap(v => (v.secoes || []).map(s => s.texto)));
 
-let itensDentroDeOutro = 0, avisosPedidos = 0, rotulosNoEdital = 0, linhasDePreco = 0, linhasDoLote = 0, sobrasDeFolha = 0, descricaoDepoisDoPreco = 0, continuacoesDaFolha = 0, seguintesCortados = 0, comTexto = 0, semTexto = 0, itensTotal = 0, itensRicos = 0, doCatalogo = 0, cabecasRecuperadas = 0, linhasTrocadas = 0, habilitacaoTirada = 0, sobrasTiradas = 0, linhasPeloPreco = 0, linhasCompletadas = 0, restosPelaCopia = 0, linhasCurtas = 0, cotasDoPrincipal = 0;
+let itensDentroDeOutro = 0, avisosPedidos = 0, rotulosNoEdital = 0, linhasDePreco = 0, linhasDoLote = 0, sobrasDeFolha = 0, descricaoDepoisDoPreco = 0, continuacoesDaFolha = 0, seguintesCortados = 0, comTexto = 0, semTexto = 0, itensTotal = 0, itensRicos = 0, doCatalogo = 0, cabecasRecuperadas = 0, linhasTrocadas = 0, habilitacaoTirada = 0, sobrasTiradas = 0, linhasPeloPreco = 0, linhasCompletadas = 0, restosPelaCopia = 0, linhasCurtas = 0, cotasDoPrincipal = 0, lotesInteiros = 0;
 
 // UM EDITAL, sobre o texto que vier: o termo de referencia sozinho ou o edital
 // inteiro (ver o laco logo abaixo). As etapas que olham o edital inteiro e o
@@ -7846,6 +7846,59 @@ function descricaoPartida(it, plano) {
   return '';
 }
 
+// O ITEM DO PNCP QUE E O LOTE INTEIRO (10/12/2026). A Camara de Santa Helena/PR (dispensa
+// 33/2026) cadastra cada lote como UM item, de 1 unidade e preco igual ao total do lote, e o
+// termo traz a tabela "Lote 02 Item Catmat Qtde Unid Discriminação Valor Unitário Estimado R$
+// Valor Total Estimado R$ 01 636747 01 Uni Fogão, tipo Cooktop, de Indução... R$ 1.856,00 R$
+// 1.856,00 02 640230 01 Unidade Fritadeira... Valor total do Lote R$ 4.806,49". O recorte
+// procurava o "item 2" e achava a "Declaração de que o Licitante se compromete a comprovar..."
+// da habilitacao (usuario: "??"). Quando o bloco abre com o lote de mesmo numero do item e
+// fecha com o total do lote igual ao valor do item, o descritivo e o lote, produto por produto,
+// com a quantidade e o preco estimado de cada um.
+// (o codigo do catalogo pode faltar na frente: "06 02 Unidade Garrafa térmica botijão... 630193
+// revestimento externo...", com o codigo deslocado para o meio da celula — lote 04)
+const LINHA_DO_LOTE = /(?:^|\s)(\d{1,2})\s+(?:(\d{4,7})\s+)?(\d{1,4}(?:,\d+)?)\s+(Uni(?:dades?|d\.?)?|UN|Und|D[úu]zias?|Pacotes?|Caixas?|Kits?|Jogos?|Pares?|Conjuntos?|P[çc]s?\.?|Pe[çc]as?|Rolos?|Litros?|Metros?)\s+(?=(\S))/gi;
+function loteInteiroDoItem(it, plano, timbres) {
+  const n = +it[0], total = Math.round(+it[2] * +it[4] * 100) / 100;
+  if (!Number.isInteger(n) || !(total > 0)) return '';
+  const fecha = new RegExp('Valor\\s+total\\s+(?:estimado\\s+)?do\\s+lote\\s*:?\\s*(?:R\\$\\s*)?' + precoBr(total) + '(?![\\d,])', 'gi');
+  for (const f of plano.matchAll(fecha)) {
+    // o bloco vai do fim do lote anterior ate o total deste
+    const antes = plano.slice(0, f.index);
+    const fimAnterior = [...antes.matchAll(/Valor\s+total\s+(?:estimado\s+)?do\s+lote/gi)].pop();
+    const bloco = antes.slice(fimAnterior ? fimAnterior.index + fimAnterior[0].length : Math.max(0, antes.length - 20000));
+    const cab = [...bloco.matchAll(/\bLote\s*0*(\d{1,3})\s+Item\b[^]{0,160}?Valor\s+Total\s+Estimado\s*(?:R\$)?/gi)].pop();
+    if (!cab || +cab[1] !== n) continue;
+    const corpo = bloco.slice(cab.index + cab[0].length);
+    // as linhas numeradas em sequencia, 01, 02, 03... (a que nao segue a sequencia e texto da
+    // celula; a sem o codigo so vale abrindo com maiuscula, o nome do produto)
+    const linhas = [];
+    for (const m of corpo.matchAll(LINHA_DO_LOTE)) {
+      if (+m[1] !== linhas.length + 1 || (!m[2] && !/[A-ZÀ-Ú]/.test(m[5]))) continue;
+      linhas.push(m);
+    }
+    if (!linhas.length) continue;
+    // (e a soma dos totais das linhas, quando todas trazem o preco, e o total do lote)
+    let somaDasLinhas = 0;
+    const partes = linhas.map((m, k) => {
+      let t = corpo.slice(m.index + m[0].length, k + 1 < linhas.length ? linhas[k + 1].index : corpo.length);
+      if (!m[2]) t = t.replace(/(^|\s)\d{5,7}(?=\s)/, '$1');
+      // o preco unitario e o total da linha saem do meio (a celula que atravessa a folha
+      // traz os dois antes da continuacao) e o preco vai para a frente
+      const precos = [...t.matchAll(/R\$\s*(\d{1,3}(?:\.\d{3})*,\d{2})\s+R\$\s*(\d{1,3}(?:\.\d{3})*,\d{2})/g)];
+      const unit = precos.length ? precos[0][1] : null;
+      somaDasLinhas = precos.length && somaDasLinhas !== null ? somaDasLinhas + +precos[0][2].replace(/\./g, '').replace(',', '.') : null;
+      t = t.replace(/\s*R\$\s*\d{1,3}(?:\.\d{3})*,\d{2}\s+R\$\s*\d{1,3}(?:\.\d{3})*,\d{2}/g, ' ');
+      // (e o ponto final do timbre que fica solto: "...elétrico, . frequência de 60Hz")
+      t = tiraTimbre(t.replace(/‖+/g, ' ').replace(/\s+/g, ' ').trim(), timbres).replace(/\s\.(?=\s|$)/g, '').replace(/\s+/g, ' ').trim();
+      const qtd = String(+m[3].replace(',', '.')).replace('.', ',');
+      return `Item ${m[1].padStart(2, '0')} (${qtd} ${m[4]}${unit ? ', R$ ' + unit + ' cada' : ''}): ${t}`;
+    });
+    if (partes.some(p => p.length < 30) || (somaDasLinhas !== null && Math.abs(somaDasLinhas - total) > 0.05)) continue;
+    return `Lote ${String(n).padStart(2, '0')}, com ${linhas.length} ${linhas.length === 1 ? 'item' : 'itens'}. ` + partes.join(' ');
+  }
+  return '';
+}
 const rastroFinal = (e, it, etapa) => { if (process.env.DEPURA_ITEM === e[C.path] + '#' + it[0]) console.error('RASTRO', etapa + ':', String(it[6]).slice(-140)); };
 function etapasFinais(e, v, secoes) {
   // E, por fim, o item que o edital nao especifica em lugar nenhum: se o
@@ -7860,6 +7913,14 @@ function etapasFinais(e, v, secoes) {
   const noRadar = new Set((e[C.itens] || []).filter(r => r[0] !== 'LT' && r[0] !== 'ED').map(r => String(r[5])));
   let planoDoEdital = null, timbresDaqui = null;
   const planoCorrido = String(secoes || '').replace(/\s+/g, ' ');
+  // o item que e o lote inteiro (ver loteInteiroDoItem)
+  if (/Valor\s+total\s+(?:estimado\s+)?do\s+lote/i.test(planoCorrido)) {
+    for (const it of v.itens) {
+      if (timbresDaqui === null) timbresDaqui = timbresDoEdital(String(secoes || ''));
+      const t = loteInteiroDoItem(it, planoCorrido, timbresDaqui);
+      if (t) { rastroFinal(e, it, 'antes do lote inteiro'); it[6] = revisaOrtografia(t); lotesInteiros++; }
+    }
+  }
   // A COTA RESERVADA CADASTRADA COMO OUTRO ITEM (09/12/2026): o IFSP (Sao Paulo/SP,
   // pregao 165) cadastra a cota de cada item como item a parte, "vinculado ao
   // respectivo item principal (itens 213 a 221)", com o mesmo nome e o mesmo preco no
@@ -8062,6 +8123,7 @@ console.log(`${doCatalogo} itens sem especificacao no edital ficaram com o rotul
 console.log(`${rotulosNoEdital} item(ns) com o nome do PNCP escrito inteiro no edital (sem o aviso)`);
 console.log(`${linhasCurtas} item(ns) com a linha curta do edital, ou a partida na virada da folha, no lugar do texto do PNCP`);
 console.log(`${cotasDoPrincipal} item(ns) de cota reservada com a especificacao do item principal`);
+console.log(`${lotesInteiros} item(ns) do PNCP que sao o lote inteiro, com a tabela do lote como descritivo`);
 console.log(`${avisosPedidos} item(ns) com o aviso de conferir no termo de referencia a pedido (descritivos-manuais.json, "avisos")`);
 console.log(`termo de referencia primeiro: ${doTermo} item(ns) com o texto do termo, ${doResto} com o de todos os arquivos`);
 console.log(cabecasRecuperadas + " descritivo(s) tiveram o nome do produto recuperado na frente");
