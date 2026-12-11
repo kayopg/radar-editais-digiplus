@@ -1001,7 +1001,9 @@ const VETO_ITEM = ["evaporador de agua","mangueira","chapa fogao","chapa para fo
 // 30/10/2026: o prato de louca que so cita o micro-ondas ("PRATO – NA COR BRANCA, FUNDO,
 // DE PORCELANA. VAI AO MICROONDAS E AO FREEZER", Doutor Mauricio Cardoso/RS, edital 48,
 // item 66; usuario: "prato nao cotamos"). So na frente: o "prato giratorio" do forno fica.
-"prato","pratos"];
+"prato","pratos",
+// 11/12/2026: a tenda inflavel (ver VETO_SO_NA_FRENTE; usuario: "nao cotamos tenda")
+"tenda","tendas"];
 
 // 5.3e - termos de PECA ou ACESSORIO: so vetam quando vem antes do termo da
 // categoria, isto e, quando sao o nome do produto (ver veto-item.mjs). Os outros
@@ -1067,7 +1069,11 @@ const VETO_SO_NA_FRENTE = ["pote","potes","queimador","gas liquefeito","botijoes
 // 30/10/2026: o prato de louca que so cita o micro-ondas ("PRATO – NA COR BRANCA, FUNDO,
 // DE PORCELANA. VAI AO MICROONDAS E AO FREEZER", Doutor Mauricio Cardoso/RS, edital 48,
 // item 66; usuario: "prato nao cotamos"). So na frente: o "prato giratorio" do forno fica.
-"prato","pratos"];
+"prato","pratos",
+// 11/12/2026: a tenda inflavel com motoventilador ("Tenda Inflável material: nylon ... acessórios:
+// motoventilador", UTFPR, Curitiba/PR, edital 107, itens 246 e 247; usuario: "nao cotamos tenda").
+// So na frente: o "climatizador evaporativo para tendas e eventos" fica.
+"tenda","tendas"];
 
 const RE_VAN = new RegExp('(^|[^a-z])vans?([^a-z]|$)');
 

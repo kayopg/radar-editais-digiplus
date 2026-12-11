@@ -3816,6 +3816,45 @@ function blocosComQuantidade(plano, timbres) {
   return saida;
 }
 
+// O DESCRITIVO TECNICO EM BLOCOS "Item 01 – Nome": "Especificações e quantidades: Item Quant. Unid.
+// Descritivo 01 01 Unidade Aquisição de geladeira 02 01 Unidade Aquisição de forno de micro-ondas
+// Descritivo técnico: Item 01 – Geladeira Geladeira doméstica duplex... Item 02 – Micro-ondas Forno de
+// micro-ondas. Tipo de bancada... 4. DA EMBALAGEM" (Piracicaba/SP, dispensa 124/2026, 11/12/2026). O
+// recorte tomava o "01 Unidade" da linha do item 02 pela linha do item 01: a geladeira saía com
+// "Aquisição de forno de micro-ondas" na frente e o micro-ondas só com o nome. Vale quando o "Item 01"
+// vem logo depois do título "Descritivo técnico:" (ou "Descrição técnica", "Especificações técnicas"),
+// em sequência, cada bloco perto do anterior; o último fecha na seção numerada seguinte.
+const ABRE_DESCRITIVO_TECNICO = /(?:Descritivos?|Descri[çc][ãa]o|Especifica[çc](?:[ãa]o|[õo]es))\s+T[ée]cnic[oa]s?\s*(?:dos\s+(?:itens|produtos|bens)\s*)?:\s*(?=Item\s+0*1\s*[–—-]\s)/gi;
+function blocosDoDescritivoTecnico(plano) {
+  for (const a of plano.matchAll(ABRE_DESCRITIVO_TECNICO)) {
+    const resto = plano.slice(a.index + a[0].length, a.index + a[0].length + 40000);
+    const seq = [];
+    for (const m of resto.matchAll(/(?:^|\s)Item\s+0*(\d{1,3})\s*[–—-]\s+(?=[A-ZÀ-Ú])/g)) {
+      if (+m[1] !== seq.length + 1) continue;
+      if (seq.length && m.index - seq[seq.length - 1].index > 6000) break;
+      seq.push(m);
+    }
+    if (seq.length < 2) continue;
+    const saida = {};
+    seq.forEach((m, i) => {
+      const de = m.index + m[0].length, prox = seq[i + 1];
+      let t = resto.slice(de, prox ? prox.index : de + 6000);
+      if (!prox) {
+        const fim = /\s\d{1,2}(?:\.\d{1,2})*\.\s+(?=[A-ZÀ-Ú]{2,}\b)/.exec(t);
+        if (!fim) return;
+        t = t.slice(0, fim.index);
+      }
+      t = t.replace(/\s+/g, ' ').trim();
+      // (o titulo repetido no comeco da especificacao: "Geladeira Geladeira doméstica duplex.")
+      const w = /^(\S+)\s+/.exec(t);
+      if (w && normIgual(t.slice(w[0].length)).startsWith(normIgual(w[1]))) t = t.slice(w[0].length);
+      if (t.length >= 60) saida[+m[1]] = t;
+    });
+    if (Object.keys(saida).length >= 2) return saida;
+  }
+  return {};
+}
+
 function blocosComEspecificacao(plano) {
   const cabecas = [];
   for (const m of plano.matchAll(CABECA_DE_BLOCO)) {
@@ -4632,6 +4671,21 @@ function recortaEdital(e, v, secoes) {
       if (!tabela[it[0]] || !serve(it[1], tabela[it[0]], true)) continue;
       if (!it[6]) itensRicos++;
       it[6] = tabela[it[0]];
+    }
+  }
+  // e o "Descritivo técnico: Item 01 – Nome ..." (ver blocosDoDescritivoTecnico), que vale tambem com
+  // dois itens de nome curto ("Aquisição de geladeira"), quando todo bloco cita, no comeco, uma
+  // palavra do nome do item de mesmo numero (Piracicaba/SP, dispensa 124/2026)
+  {
+    const dt = blocosDoDescritivoTecnico(textoPlano);
+    const comBloco = v.itens.filter(it => dt[it[0]]);
+    const cita = it => {
+      const ws = palavrasDoItem(it[1]), cabeca = normIgual(dt[it[0]].slice(0, 160));
+      return ws.length && ws.some(w => cabeca.includes(w));
+    };
+    if (comBloco.length >= 2 && comBloco.every(cita)) for (const it of comBloco) {
+      if (!it[6]) itensRicos++;
+      it[6] = dt[it[0]];
     }
   }
 
