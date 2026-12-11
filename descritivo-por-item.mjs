@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { extraiDescritivo } from './paginas-uteis.mjs';
 import { criaRevisor } from './ortografia.mjs';
 import { arrumaInterrogacao, limpaTextoPncp } from './texto-pncp.mjs';
+import { linhasDaTabelaLoteItem } from './lotes.mjs';
 
 // ----------------------------------------- quando o rotulo ja e o descritivo
 // Ha edital cuja tabela e so lista de preco, sem especificacao nenhuma: em
@@ -4587,7 +4588,7 @@ try { manuais = JSON.parse(fs.readFileSync(path.join(DIR, 'descritivos-manuais.j
 
 const revisaOrtografia = criaRevisor(Object.values(base.editais).flatMap(v => (v.secoes || []).map(s => s.texto)));
 
-let itensDentroDeOutro = 0, avisosPedidos = 0, rotulosNoEdital = 0, linhasDePreco = 0, linhasDoLote = 0, sobrasDeFolha = 0, descricaoDepoisDoPreco = 0, continuacoesDaFolha = 0, seguintesCortados = 0, comTexto = 0, semTexto = 0, itensTotal = 0, itensRicos = 0, doCatalogo = 0, cabecasRecuperadas = 0, linhasTrocadas = 0, habilitacaoTirada = 0, sobrasTiradas = 0, linhasPeloPreco = 0, linhasCompletadas = 0, restosPelaCopia = 0, linhasCurtas = 0, cotasDoPrincipal = 0, lotesInteiros = 0;
+let itensDentroDeOutro = 0, avisosPedidos = 0, rotulosNoEdital = 0, linhasDePreco = 0, linhasDoLote = 0, sobrasDeFolha = 0, descricaoDepoisDoPreco = 0, continuacoesDaFolha = 0, seguintesCortados = 0, comTexto = 0, semTexto = 0, itensTotal = 0, itensRicos = 0, doCatalogo = 0, cabecasRecuperadas = 0, linhasTrocadas = 0, habilitacaoTirada = 0, sobrasTiradas = 0, linhasPeloPreco = 0, linhasCompletadas = 0, restosPelaCopia = 0, linhasCurtas = 0, cotasDoPrincipal = 0, lotesInteiros = 0, linhasLoteItem = 0;
 
 // UM EDITAL, sobre o texto que vier: o termo de referencia sozinho ou o edital
 // inteiro (ver o laco logo abaixo). As etapas que olham o edital inteiro e o
@@ -7996,6 +7997,35 @@ function etapasFinais(e, v, secoes) {
   const noRadar = new Set((e[C.itens] || []).filter(r => r[0] !== 'LT' && r[0] !== 'ED').map(r => String(r[5])));
   let planoDoEdital = null, timbresDaqui = null;
   const planoCorrido = String(secoes || '').replace(/\s+/g, ' ');
+  // A LINHA DA TABELA "LOTE ITEM" com o item numerado dentro do lote (ver linhasDaTabelaLoteItem, em
+  // lotes.mjs): a linha inteira, achada pelas colunas da quantidade e do preco do proprio item, com a
+  // continuacao depois da virada da folha — o purificador de Medianeira/PR (pregão 54, lote 41)
+  // parava em "indicador de necessidade de troca do filtro.", e o bebedouro, a cafeteira e a lavadora
+  // de 18 kg ficavam com o texto do PNCP (11/12/2026). Saem o total do lote, o timbre e o numero da folha.
+  if (/\bLOTE\s+ITEM\s+(?:ESPECIFICA|DESCRI|OBJETO)/i.test(planoCorrido)) {
+    const linhas = linhasDaTabelaLoteItem(v.itens.map(x => ({ n: +x[0], qtd: +x[2], unit: +x[4] })).sort((a, b) => a.n - b.n), planoCorrido);
+    if (linhas) {
+      if (timbresDaqui === null) timbresDaqui = timbresDoEdital(String(secoes || ''));
+      const totais = {};
+      for (const m of planoCorrido.matchAll(/\s\d{1,3} de (\d{1,3})(?=\s)/g)) totais[m[1]] = (totais[m[1]] || 0) + 1;
+      const M = Object.keys(totais).find(k => totais[k] >= 3);
+      const folha = M ? new RegExp('\\s\\d{1,3} de ' + M + '(?=\\s|$)', 'g') : null;
+      // (e o cabecalho curto em maiusculas logo antes do numero da folha, tres vezes ou mais:
+      // "MUNICÍPIO DE MEDIANEIRA ESTADO DO PARANÁ 40 de 85", que o timbre nao pegava)
+      const cabecas = {};
+      if (M) for (const m of planoCorrido.matchAll(new RegExp('((?:[A-ZÀ-Ú]{2,}\\s+){2,8}[A-ZÀ-Ú]{2,})\\s+\\d{1,3} de ' + M + '(?=\\s|$)', 'g'))) cabecas[m[1]] = (cabecas[m[1]] || 0) + 1;
+      const cabeca = Object.keys(cabecas).filter(k => cabecas[k] >= 3).sort((a, b) => cabecas[b] - cabecas[a] || b.length - a.length)[0];
+      for (const l of linhas) {
+        const it = v.itens.find(x => +x[0] === l.n);
+        let t = l.texto.replace(/\s*Total\s+(?:do\s+)?Lote\s*0*\d{1,3}\s*:?\s*(?:R\$\s*)?\d{1,3}(?:\.\d{3})*,\d{2}/gi, ' ');
+        t = tiraTimbre(t.replace(/\s+/g, ' ').trim(), timbresDaqui);
+        if (folha) t = t.replace(folha, ' ');
+        if (cabeca) t = t.split(cabeca).join(' ');
+        t = t.replace(/\s+/g, ' ').trim();
+        if (it && t.length >= 40) { rastroFinal(e, it, 'antes da linha da tabela lote item'); it[6] = revisaOrtografia(t); linhasLoteItem++; }
+      }
+    }
+  }
   // o item que e o lote inteiro (ver loteInteiroDoItem)
   if (/Valor\s+total\s+(?:estimado\s+)?do\s+lote/i.test(planoCorrido)) {
     for (const it of v.itens) {
@@ -8207,6 +8237,7 @@ console.log(`${rotulosNoEdital} item(ns) com o nome do PNCP escrito inteiro no e
 console.log(`${linhasCurtas} item(ns) com a linha curta do edital, ou a partida na virada da folha, no lugar do texto do PNCP`);
 console.log(`${cotasDoPrincipal} item(ns) de cota reservada com a especificacao do item principal`);
 console.log(`${lotesInteiros} item(ns) do PNCP que sao o lote inteiro, com a tabela do lote como descritivo`);
+console.log(`${linhasLoteItem} item(ns) com a linha da tabela "LOTE ITEM" numerada dentro do lote`);
 console.log(`${avisosPedidos} item(ns) com o aviso de conferir no termo de referencia a pedido (descritivos-manuais.json, "avisos")`);
 console.log(`termo de referencia primeiro: ${doTermo} item(ns) com o texto do termo, ${doResto} com o de todos os arquivos`);
 console.log(cabecasRecuperadas + " descritivo(s) tiveram o nome do produto recuperado na frente");

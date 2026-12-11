@@ -883,14 +883,16 @@ function abreCard(card){
     // O indice 9 marca o item cujo edital nao traz especificacao nenhuma e que
     // ficou com o rotulo do catalogo do PNCP (ver descritivo-por-item.mjs). O
     // texto serve para cotar, mas nao saiu do edital — e o card diz isso.
-    if(d && d.itens) d.itens.forEach(function(x){ if(x[6]) porNum[x[0]] = { t:x[6], catalogo:!!x[9], noEdital:x[10] || null }; });
+    if(d && d.itens) d.itens.forEach(function(x){ if(x[6]) porNum[x[0]] = { t:x[6], catalogo:!!x[9], noEdital:x[10] || null, lote:x[7] || null }; });
     card.querySelectorAll(".idesc").forEach(function(el){
       var o = porNum[el.dataset.n], t = o && o.t;
       // o número da linha no edital, quando não é o do PNCP (ver rotuloNaTabela)
       var inum = o && o.noEdital && el.parentNode.querySelector(".inum");
       // (o número do edital por lote, "2.1" = lote 2, item 1, vai na frente, com o do
       // PNCP ao lado: Pelotas/RS, edital 186, 02/12/2026)
-      if(inum) inum.textContent = /\./.test(String(o.noEdital))
+      // (e o item numerado dentro do lote, "Lote 41 - Item 1": Medianeira/PR, pregão 54,
+      // 11/12/2026 — o título do lote vem de separaLotes)
+      if(inum) inum.textContent = /\./.test(String(o.noEdital)) || o.lote
         ? inum.textContent.replace(/^Item (\d+)/, "Item " + o.noEdital)
         : inum.textContent.replace(/^Item (\d+)/, "Item $1 (no edital: " + o.noEdital + ")");
       if(!t){ el.innerHTML = '<span class="isem">Sem descritivo no texto do edital — confira o arquivo oficial.</span>'; return; }
@@ -1352,7 +1354,8 @@ function rotuloNaTabela(it){
   // 2.1, lote 2"), vale o do edital, com o da API ao lado (02/12/2026, Pelotas/RS).
   // (só o do edital, sem o número do PNCP ao lado: usuário, 02/12/2026, "deixe só a
   // primeira parte, Lote 2 - item 2.1")
-  if(noEdital && /\./.test(String(noEdital))) return "Lote " + L.lote + " · item " + noEdital;
+  // (e o item numerado dentro do lote: "Lote 41 · item 1", Medianeira/PR, pregão 54, 11/12/2026)
+  if(noEdital) return "Lote " + L.lote + " · item " + noEdital;
   return "Lote " + L.lote + " · item " + it[5];
 }
 

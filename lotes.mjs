@@ -567,6 +567,65 @@ export function lotesPelaColunaSoDoLote(itens, texto) {
   return bate >= Math.ceil(0.8 * itens.length) ? new Map(itens.map(x => [x.n, x.n])) : null;
 }
 
+// A TABELA "LOTE ITEM ESPECIFICAÇÃO UNID QUANT ... VALOR TOTAL" COM O ITEM NUMERADO DENTRO DO
+// LOTE: "1 1 Ar-condicionado Split 12.000 BTUs... Und 2 R$ 1.789,67 R$ 3.579,34 1 2 Ar-condicionado
+// Split 18.000... 2 1 Aparelho Telefônico..." (Medianeira/PR, pregão 54/2026, 44 lotes; usuario,
+// 11/12/2026: "esse edital é separado por lotes ... fica 'Lote 41 - Item 1', arrume isso em todo o
+// edital"). Cada item do PNCP, na ordem, acha a sua linha pelas colunas do fim — unidade, a
+// quantidade e o preco unitario dele — e a abertura "<lote> <item>" antes delas, no mesmo lote com
+// o item seguinte ou no lote seguinte com o item 1. A linha vai ate a abertura da seguinte (a celula
+// que atravessa a folha traz as colunas no meio, antes da continuacao); a ultima, ate o "TOTAL".
+// So vale com todos os itens achados e dois lotes ou mais.
+// itens: [{ n, qtd, unit }] na ordem do PNCP; texto: o do edital (sem normalizar). Devolve
+// [{ n, lote, item, texto }] (o texto da linha sem as colunas) ou null.
+const UNIDADE_DA_COLUNA = '(?:Und|Unid\\.?|UN|Unidades?|Kits?|Conjuntos?|Jogos?|Pares?|P[çc]s?\\.?|Pe[çc]as?|Cx|Caixas?)';
+const brL = v => { const [i, c] = (+v).toFixed(2).split('.'); return i.replace(/\B(?=(\d{3})+(?!\d))/g, '\\.?') + ',' + c; };
+export function linhasDaTabelaLoteItem(itens, texto) {
+  const t = String(texto || '').replace(/\s+/g, ' ');
+  const cab = /\bLOTE\s+ITEM\s+(?:ESPECIFICA|DESCRI|OBJETO)/i.exec(t);
+  if (!cab || itens.length < 2) return null;
+  let pos = cab.index + cab[0].length, lote = 0, item = 0;
+  const achadas = [];
+  for (const x of itens) {
+    if (!(x.qtd > 0) || !(x.unit > 0)) return null;
+    const colunas = new RegExp('\\s' + UNIDADE_DA_COLUNA + '\\s+0*' + String(x.qtd).replace('.', ',') + '\\s+R\\$\\s*' + brL(x.unit) + '\\s+R\\$\\s*' + brL(Math.round(x.qtd * x.unit * 100) / 100) + '(?![\\d,])', 'gi');
+    colunas.lastIndex = pos;
+    const c = colunas.exec(t);
+    if (!c || c.index - pos > 20000) return null;
+    // a abertura "<lote> <item>" mais perto das colunas, antes delas
+    const trecho = t.slice(pos, c.index);
+    const aberturas = [...trecho.matchAll(/(?:^|\s)0*(\d{1,3})\s+0*(\d{1,3})\s+(?=[A-ZÀ-Úa-zà-ú])/g)]
+      .filter(m => (+m[1] === lote && +m[2] === item + 1) || (+m[1] === lote + 1 && +m[2] === 1));
+    const a = aberturas[0];
+    if (!a) return null;
+    lote = +a[1]; item = +a[2];
+    achadas.push({ n: x.n, lote, item, ini: pos + a.index + a[0].length, colIni: c.index, colFim: c.index + c[0].length });
+    pos = c.index + c[0].length;
+  }
+  if (new Set(achadas.map(a => a.lote)).size < 2) return null;
+  return achadas.map((a, k) => {
+    const prox = achadas[k + 1];
+    // o fim da linha: a abertura da seguinte, ou o TOTAL da tabela
+    let fim;
+    if (prox) {
+      const re = new RegExp('(?:^|\\s)0*' + prox.lote + '\\s+0*' + prox.item + '\\s+(?=[A-ZÀ-Úa-zà-ú])', 'g');
+      re.lastIndex = a.colFim;
+      const m = re.exec(t);
+      fim = m && m.index < prox.colIni ? m.index : a.colFim;
+    } else {
+      const m = /\sTOTAL\s+(?:GERAL\s+)?(?:R\$|\d)|\s\d{1,2}\.\d{1,2}\.?\s+[A-ZÀ-Ú]/.exec(t.slice(a.colFim, a.colFim + 3000));
+      fim = m ? a.colFim + m.index : a.colFim;
+    }
+    const corpo = (t.slice(a.ini, a.colIni) + ' ' + t.slice(a.colFim, fim)).replace(/\s+/g, ' ').trim();
+    return { n: a.n, lote: a.lote, item: a.item, texto: corpo };
+  });
+}
+// e so o lote de cada item, como os outros detectores: Map(n -> lote) ou null
+export function lotesPelaTabelaLoteItemRecomeca(itens, texto) {
+  const l = linhasDaTabelaLoteItem(itens, texto);
+  return l ? new Map(l.map(x => [x.n, x.lote])) : null;
+}
+
 // O lote e o proprio item? Um produto por lote, com o mesmo numero: disputa-se item a item.
 export const loteEOItem = lote => !!lote && [...lote].every(([n, l]) => n === l);
 export const umProdutoPorLote = (itens, texto) => loteEOItem(lotesPelaColunaSoDoLote(itens, texto) || lotesUmItemPorLote(itens, texto));

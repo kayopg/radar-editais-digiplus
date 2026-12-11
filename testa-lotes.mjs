@@ -3,7 +3,15 @@
 // Uso: node testa-lotes.mjs   (sai com codigo 1 se algum caso falhar)
 import { lotesPelaTabelaDeGrupo, vendaPorLote, lotesPeloRotulo, lotesPelaColunaDoLote, lotesPelaLinhaComLote, lotesPorFaixa, lotesPorSecao,
   totaisPorLote, lotesPelosTotais, lotesLoteUnico, lotesPelaTabelaLoteItem, lotesPeloTextoDoItem, lotesPorFaixaDeItens, lotesPorSecaoComItem,
-  lotesPelaLinhaLoteNome, lotesUmItemPorLote, lotesPelaTabelaLoteItemNome, lotesPeloCabecalhoDoGrupo, lotesPelaColunaSoDoLote } from './lotes.mjs';
+  lotesPelaLinhaLoteNome, lotesUmItemPorLote, lotesPelaTabelaLoteItemNome, lotesPeloCabecalhoDoGrupo, lotesPelaColunaSoDoLote, lotesPelaTabelaLoteItemRecomeca } from './lotes.mjs';
+
+// a tabela "LOTE ITEM" de Medianeira/PR (pregao 54/2026, 11/12/2026), com o item numerado dentro do
+// lote e a celula do item 3 atravessando a folha (as colunas no meio, a continuacao depois)
+const MEDIANEIRA = 'LOTE ITEM ESPECIFICAÇÃO UNID QUANT IMAGENS ILUSTRATIVAS VALOR UNIT. VALOR TOTAL Lote 01 – Ar-Condicionado '
+  + '1 1 Ar-condicionado Split 12.000 BTUs, ciclo frio. Und 2 R$ 1.789,67 R$ 3.579,34 1 2 Ar-condicionado Split 18.000 BTUs. Und 1 R$ 2.479,82 R$ 2.479,82 '
+  + '2 1 Aparelho Telefônico Celular Smartphone 5G com tela de Und 6 R$ 2.603,50 R$ 15.621,00 MUNICÍPIO DE MEDIANEIRA 21 de 85 6,7 polegadas. '
+  + '3 1 Purificador de água eletrônico de bancada. Und 1 R$ 1.095,48 R$ 1.095,48 TOTAL R$ 22.775,64 1.2. Os bens';
+const comPreco = (...l) => l.map(([qtd, unit], k) => ({ n: k + 1, qtd, unit }));
 
 // beneficio e quantidade de cada item, na ordem
 const itens = (...b) => b.map(([benef, qtd], k) => ({ n: k + 1, benef, qtd }));
@@ -103,6 +111,8 @@ const CASOS = [
   ['lote com varios produtos nao e um produto por lote', lotesPelaColunaSoDoLote([{ n: 1, rot: 'Ar condicionado split' }, { n: 2, rot: 'Cortina de ar' }, { n: 3, rot: 'Bomba de dreno' }],
     'LOTE DESCRITIVO REDUÇÃO 01 ARES-CONDICIONADOS 0,5% 02 ACESSORIOS 0,5%'), null],
   ['"nao havera agrupamento dos itens em lotes": nao e',vendaPorLote('1.3. do agrupamento de itens em lotes nao havera agrupamento dos itens em lotes, sendo adotado') ? 'sim' : null, null],
+  ['tabela "LOTE ITEM" com o item numerado dentro do lote (Medianeira)', lotesPelaTabelaLoteItemRecomeca(comPreco([2, 1789.67], [1, 2479.82], [6, 2603.5], [1, 1095.48]), MEDIANEIRA), '1:1 2:1 3:2 4:3'],
+  ['a mesma tabela com um preco que nao confere recusa', lotesPelaTabelaLoteItemRecomeca(comPreco([2, 1789.67], [1, 2479.82], [6, 2603.51], [1, 1095.48]), MEDIANEIRA), null],
 ];
 
 let erros = 0;

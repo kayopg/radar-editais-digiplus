@@ -27,7 +27,7 @@ import { leVistas } from './datas-alteradas.mjs';
 import { disputaDepoisDoPrazo } from './data-do-edital.mjs';
 import { vendaPorLote, declaraPorItem, totaisPorLote, lotesPelosTotais, lotesPelaTabelaDeGrupo, lotesPeloRotulo, lotesPelaColunaDoLote, lotesPelaLinhaComLote, lotesPorFaixa, lotesPorSecao,
   umProdutoPorLote, loteEOItem, lotesLoteUnico, lotesPelaTabelaLoteItem, lotesPeloTextoDoItem, lotesPorFaixaDeItens, lotesPorSecaoComItem, lotesPelaLinhaLoteNome, lotesUmItemPorLote, lotesPelaTabelaLoteItemNome,
-  lotesPeloCabecalhoDoGrupo } from './lotes.mjs';
+  lotesPeloCabecalhoDoGrupo, linhasDaTabelaLoteItem } from './lotes.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const arqDados = path.join(DIR, 'docs', 'dados.json');
@@ -744,7 +744,10 @@ for (const e of ficam) {
   // (Ivai/PR) e a tabela com a coluna do grupo (Caxias do Sul/RS, pregao 145).
   // Todos de 09/10/2026; cada um so responde quando todos os itens do PNCP
   // acham o seu lote, e nenhum adivinha.
-  const lote = aMao || lotesPeloRotulo(todos) || lotesPelosTotais(todos, totaisPorLote(texto))
+  // (a tabela "LOTE ITEM" com o item numerado dentro do lote, Medianeira/PR, 11/12/2026: ver
+  // linhasDaTabelaLoteItem; o numero dentro do lote vai para o indice 10, "Lote 41 · item 1")
+  const daTabela = aMao ? null : linhasDaTabelaLoteItem(todos.map(t => ({ n: t.n, qtd: +t.x[2] || 0, unit: +t.x[4] || 0 })), texto);
+  const lote = aMao || (daTabela && new Map(daTabela.map(l => [l.n, l.lote]))) || lotesPeloRotulo(todos) || lotesPelosTotais(todos, totaisPorLote(texto))
     || lotesPelaColunaDoLote(todos, texto) || lotesPelaLinhaComLote(todos, texto)
     || lotesPorFaixa(todos, texto) || lotesPorSecao(todos, texto) || lotesPelaTabelaDeGrupo(todos, texto)
     // (e as formas de 21/10/2026: o texto do proprio item, as faixas de itens do
@@ -754,7 +757,7 @@ for (const e of ficam) {
     || lotesPeloCabecalhoDoGrupo(todos, texto)
     || lotesPelaTabelaLoteItem(todos, texto) || lotesPelaTabelaLoteItemNome(todos, texto) || lotesPelaLinhaLoteNome(todos, texto) || lotesUmItemPorLote(todos, texto)
     || lotesLoteUnico(todos, texto);
-  if (!aMao && loteEOItem(lote) && lote.size > 1) { semLote(); console.log(`um produto por lote · ${e[C.municipio]}/${e[C.uf]} ${e[C.edital]}: so os itens do radar`); continue; }
+  if (!aMao && !daTabela && loteEOItem(lote) && lote.size > 1) { semLote(); console.log(`um produto por lote · ${e[C.municipio]}/${e[C.uf]} ${e[C.edital]}: so os itens do radar`); continue; }
   let entram, cod;
   // (no topico das batedeiras os outros itens do lote nao entram no card: so
   // quantos sao, na coluna loteOutros — usuario, 01/12/2026: "se no edital tiver
@@ -778,6 +781,10 @@ for (const e of ficam) {
     // separado por lote, exemplo: Lote 2 - 2.1(lote 2 item 1), 2.2 (lote 2 item 2)").
     // Vai no indice 10 (o numero no edital), e o card e o resumo mostram "2.1" com o
     // numero do PNCP ao lado. So o lido do nome, e so quando confere com o lote.
+    if (daTabela) for (const l of daTabela) {
+      const t = todos.find(y => y.n === l.n);
+      if (t && t.x[10] !== l.item) { for (let i = t.x.length; i < 10; i++) t.x[i] = null; t.x[10] = l.item; lotesMarcados++; }
+    }
     for (const t of todos) {
       const l = lote.get(t.n);
       const m = l && /\bitem\s+0*(\d{1,3})\s*\.\s*0*(\d{1,3})\b/.exec(norm(t.rot));
