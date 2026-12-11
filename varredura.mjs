@@ -1003,7 +1003,13 @@ const VETO_ITEM = ["evaporador de agua","mangueira","chapa fogao","chapa para fo
 // item 66; usuario: "prato nao cotamos"). So na frente: o "prato giratorio" do forno fica.
 "prato","pratos",
 // 11/12/2026: a tenda inflavel (ver VETO_SO_NA_FRENTE; usuario: "nao cotamos tenda")
-"tenda","tendas"];
+"tenda","tendas",
+// 11/12/2026 (revisao da lista inteira): o equipamento de fisioterapia "DIATERMIA POR MICRO-ONDAS"
+// (Igarapava/SP, edital 058) e a cozinha planejada em MDF "CONJUNTO DE COZINHA - Cozinha Completa
+// (5Aereos+4Balcoes...)" (Novo Machado/RS, edital 39), em qualquer lugar; a "Bomba De Vácuo ... Bomba de
+// drenagem para aparelho de ar condicionado" (SSP/SP, edital 130) e o armario "Aéreo com passa fio ...
+// para tomada do ar condicionado" (Tres Passos/RS, edital 214), so na frente (VETO_SO_NA_FRENTE)
+"diatermia","cozinha completa","cozinha modulada","cozinha planejada","bomba de vacuo","bomba de drenagem","bomba de dreno","aereo","aereos"];
 
 // 5.3e - termos de PECA ou ACESSORIO: so vetam quando vem antes do termo da
 // categoria, isto e, quando sao o nome do produto (ver veto-item.mjs). Os outros
@@ -1073,7 +1079,10 @@ const VETO_SO_NA_FRENTE = ["pote","potes","queimador","gas liquefeito","botijoes
 // 11/12/2026: a tenda inflavel com motoventilador ("Tenda Inflável material: nylon ... acessórios:
 // motoventilador", UTFPR, Curitiba/PR, edital 107, itens 246 e 247; usuario: "nao cotamos tenda").
 // So na frente: o "climatizador evaporativo para tendas e eventos" fica.
-"tenda","tendas"];
+"tenda","tendas",
+// 11/12/2026: a bomba de vacuo/drenagem do ar-condicionado e o armario aereo, so na frente: o "ar
+// condicionado ... com bomba de drenagem inclusa" fica (ver o VETO_ITEM)
+"bomba de vacuo","bomba de drenagem","bomba de dreno","aereo","aereos"];
 
 const RE_VAN = new RegExp('(^|[^a-z])vans?([^a-z]|$)');
 

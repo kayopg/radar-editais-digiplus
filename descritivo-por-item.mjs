@@ -4588,7 +4588,7 @@ try { manuais = JSON.parse(fs.readFileSync(path.join(DIR, 'descritivos-manuais.j
 
 const revisaOrtografia = criaRevisor(Object.values(base.editais).flatMap(v => (v.secoes || []).map(s => s.texto)));
 
-let itensDentroDeOutro = 0, avisosPedidos = 0, rotulosNoEdital = 0, linhasDePreco = 0, linhasDoLote = 0, sobrasDeFolha = 0, descricaoDepoisDoPreco = 0, continuacoesDaFolha = 0, seguintesCortados = 0, comTexto = 0, semTexto = 0, itensTotal = 0, itensRicos = 0, doCatalogo = 0, cabecasRecuperadas = 0, linhasTrocadas = 0, habilitacaoTirada = 0, sobrasTiradas = 0, linhasPeloPreco = 0, linhasCompletadas = 0, restosPelaCopia = 0, linhasCurtas = 0, cotasDoPrincipal = 0, lotesInteiros = 0, linhasLoteItem = 0;
+let itensDentroDeOutro = 0, avisosPedidos = 0, rotulosNoEdital = 0, linhasDePreco = 0, linhasDoLote = 0, sobrasDeFolha = 0, descricaoDepoisDoPreco = 0, continuacoesDaFolha = 0, seguintesCortados = 0, comTexto = 0, semTexto = 0, itensTotal = 0, itensRicos = 0, doCatalogo = 0, cabecasRecuperadas = 0, linhasTrocadas = 0, habilitacaoTirada = 0, sobrasTiradas = 0, linhasPeloPreco = 0, linhasCompletadas = 0, restosPelaCopia = 0, linhasCurtas = 0, cotasDoPrincipal = 0, lotesInteiros = 0, linhasLoteItem = 0, sobrasDaRevisao = 0;
 
 // UM EDITAL, sobre o texto que vier: o termo de referencia sozinho ou o edital
 // inteiro (ver o laco logo abaixo). As etapas que olham o edital inteiro e o
@@ -5461,7 +5461,10 @@ function recortaEdital(e, v, secoes) {
   {
     const plano = normIgual(secoes);
     const radar = e[C.itens] || [];
-    const cita = radar.some(r => { const w = normIgual(r[3]).split(/[^a-z0-9]+/).find(x => x.length >= 5); return w && plano.includes(w); });
+    // (as tres primeiras palavras longas do nome, e nao so a primeira: "Aparelho Ar Condicionado tipo:
+    // split..." no PNCP e "Ar-condicionado tipo Split Hi-Wall..." no termo de Caçador/SC, edital 40, que
+    // nao escreve "aparelho" em lugar nenhum — o item ficava com o texto do PNCP, 11/12/2026)
+    const cita = radar.some(r => normIgual(r[3]).split(/[^a-z0-9]+/).filter(x => x.length >= 5).slice(0, 3).some(w => plano.includes(w)));
     // (so sem planilha de itens: em Juiz de Fora/MG os descritivos vem do .xlsx)
     if (!v.planilha && radar.length && plano.length > 8000 && !cita) for (const it of v.itens) it[6] = '';
   }
@@ -8034,6 +8037,68 @@ function etapasFinais(e, v, secoes) {
       if (t) { rastroFinal(e, it, 'antes do lote inteiro'); it[6] = revisaOrtografia(t); lotesInteiros++; }
     }
   }
+  // O "Descritivo Técnico:" do edital de UM item, sem o "Item 01 –" (ver blocosDoDescritivoTecnico):
+  // "Item Quant. Unid. Descritivo 01 01 Unidade Aparelho de ar-condicionado 30.000 BTUs/h Descritivo
+  // Técnico: Aparelho de ar-condicionado novo, sem uso anterior... 4. DA EMBALAGEM" (Piracicaba/SP,
+  // dispensa 122/2026, 11/12/2026: o ar saía com "Aquisição de aparelho ar-condicionado 30.000 BTUs/h.
+  // Unidade Requisitante: Secretaria Municipal de Educação. Valor estimado da contratação"). Vale com
+  // um item só, fechando na seção numerada seguinte, quando o texto cita o produto do item.
+  if (v.itens.length === 1) {
+    const it = v.itens[0];
+    const m = /Descritivo\s+T[ée]cnico\s*:\s*(?!Item\s)([^]{60,6000}?)(?=\s\d{1,2}\.\s+(?:DA|DO|DAS|DOS|[A-ZÀ-Ú]{4,})\b)/.exec(planoCorrido);
+    const ws = palavrasDoItem(it[1]);
+    if (m && ws.some(w => normIgual(m[1].slice(0, 300)).includes(w))) {
+      rastroFinal(e, it, 'antes do descritivo tecnico de um item');
+      it[6] = revisaOrtografia(m[1].replace(/\s+/g, ' ').trim());
+    }
+  }
+  // AS SOBRAS NO FIM (e no meio) que a revisao de 11/12/2026 achou na lista inteira (usuario: "tem
+  // MUITOS editais com descritivo errado ... Confira um por um"): o rodape do grupo de avisos
+  // ("Whatsapp – Entre no grupo de avisos do Whatsapp pelo link: ijui.net/grupo - PÁG. 27 DE 30.
+  // Pregão Eletrônico 175/2026 ... às 09:30", Ijuí/RS), a errata com a assinatura digital ("UN 30 2)
+  // Altera-se a data da Sessão Pública... Lei nº 14.063/2020...", Campo Bom/RS), a declaracao do
+  // modelo de proposta ("A proponente declara conhecer os termos...", Jari/RS), as clausulas do termo
+  // depois da especificacao ("1.2. Não será utilizada neste processo a minuta...", Cascavel/PR), e no
+  // fim: "TOTAL" e "TOTAL Lote: 14 - Lote" (Palmital/PR), "Total Geral" (Bela Vista da Caroba/PR),
+  // "Marca: Modelo" e "MARCA" do campo da proposta (Guaíba/RS, Nova Pádua/RS), "UND 01 4/14"
+  // (Pacaembu/SP), "TABELA II: ESTIMATIVA DE PREÇOS" (Nova Palma/RS), "● Item" (Barra do Choça/BA),
+  // "LOTE 02 - SMAS" (Três Passos/RS), "20 01 KIT" (Agudo/RS), "ETP" (Campo Bom/RS) e o numero do item
+  // seguinte depois do ponto ("... 12 meses. 02", Três de Maio/RS).
+  {
+    const DEPOIS_DO_PONTO = '(?<=[.;)])';
+    const SOBRAS_NO_FIM = [
+      new RegExp(DEPOIS_DO_PONTO + '\\s+TOTAL(?:\\s+Lote:?\\s*\\d{1,3}\\s*-\\s*Lote(?:\\s*\\d{1,3})?)?\\s*$'),
+      /\s+Total\s+Geral\s*$/,
+      new RegExp(DEPOIS_DO_PONTO + '\\s+Valor\\s+estimado\\s+da\\s+contrata[çc][ãa]o\\s*$', 'i'),
+      new RegExp(DEPOIS_DO_PONTO + '\\s+Marca\\s*:?\\s*(?:Modelo\\s*:?)?\\s*_*\\s*$', 'i'),
+      /\s+UND\.?\s+\d{1,4}\s+\d{1,3}\/\d{1,3}\s*$/,
+      /\s+TABELA\s+[IVX\d]{1,4}\s*:[^.;]{0,60}$/,
+      /\s+●\s*Item\s*$/,
+      new RegExp(DEPOIS_DO_PONTO + '\\s+LOTE\\s+\\d{1,3}\\s*(?:[-–]\\s*)?[A-ZÀ-Ú]{2,12}\\s*$'),
+      new RegExp(DEPOIS_DO_PONTO + '\\s+\\d{1,3}\\s+\\d{1,3}\\s+(?:KIT|UN|UND|UNID)\\.?\\s*$'),
+      new RegExp(DEPOIS_DO_PONTO + '\\s+ETP\\s*$'),
+      new RegExp(DEPOIS_DO_PONTO + '\\s+0?\\d{1,2}\\s*$'),
+      new RegExp(DEPOIS_DO_PONTO + '\\s+(?:UN|UND|UNID|UNIDADE)\\.?\\s+\\d{1,4}\\s*$'),
+    ];
+    const SOBRAS_NO_MEIO = [
+      [/\s*(?:\d\)\s+)?Altera-se\s+a\s+data\s+d[ae]\s+Sess[ãa]o[\s\S]*$/i, ''],
+      [/\s*Whatsapp\s*[–-]\s*Entre\s+no\s+grupo\s+de\s+avisos[\s\S]*?(?:^|\s)[àa]s\s+\d{1,2}[:h]\d{2}(?!\d)/gi, ' '],
+      [new RegExp(DEPOIS_DO_PONTO + '\\s+A\\s+proponente\\s+declara[\\s\\S]*$', 'i'), ''],
+      [new RegExp(DEPOIS_DO_PONTO + '\\s+\\d{1,2}\\.\\d{1,2}\\.?\\s+(?:Não será utilizada|Os bens objeto|O objeto desta contrata|A forma de contrata|O prazo de vig[êe]ncia|O contrato oferece)[\\s\\S]*$'), ''],
+    ];
+    for (const it of v.itens) {
+      if (!it[6] || it[9]) continue;
+      let t = String(it[6]);
+      for (const [re, por] of SOBRAS_NO_MEIO) t = t.replace(re, por);
+      for (let volta = 0; volta < 3; volta++) {
+        const antes = t;
+        for (const re of SOBRAS_NO_FIM) t = t.replace(re, '');
+        if (t === antes) break;
+      }
+      t = t.replace(/\s+/g, ' ').trim();
+      if (t !== it[6] && t.length >= 20) { rastroFinal(e, it, 'antes das sobras da revisao'); it[6] = t; sobrasDaRevisao++; }
+    }
+  }
   // A COTA RESERVADA CADASTRADA COMO OUTRO ITEM (09/12/2026): o IFSP (Sao Paulo/SP,
   // pregao 165) cadastra a cota de cada item como item a parte, "vinculado ao
   // respectivo item principal (itens 213 a 221)", com o mesmo nome e o mesmo preco no
@@ -8238,6 +8303,7 @@ console.log(`${linhasCurtas} item(ns) com a linha curta do edital, ou a partida 
 console.log(`${cotasDoPrincipal} item(ns) de cota reservada com a especificacao do item principal`);
 console.log(`${lotesInteiros} item(ns) do PNCP que sao o lote inteiro, com a tabela do lote como descritivo`);
 console.log(`${linhasLoteItem} item(ns) com a linha da tabela "LOTE ITEM" numerada dentro do lote`);
+console.log(`${sobrasDaRevisao} descritivo(s) sem as sobras do fim achadas na revisao de 11/12`);
 console.log(`${avisosPedidos} item(ns) com o aviso de conferir no termo de referencia a pedido (descritivos-manuais.json, "avisos")`);
 console.log(`termo de referencia primeiro: ${doTermo} item(ns) com o texto do termo, ${doResto} com o de todos os arquivos`);
 console.log(cabecasRecuperadas + " descritivo(s) tiveram o nome do produto recuperado na frente");

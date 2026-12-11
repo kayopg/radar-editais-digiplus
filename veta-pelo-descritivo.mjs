@@ -121,7 +121,9 @@ const VETO = {
   // (e o kit de limpeza de piscina, com "aspirador" de piscina, que o catalogo chama de
   // "Aspirador De Pó E Água": Unifal, Alfenas/MG, PE 137, item 70, 04/11/2026)
   TODAS: ['longarina de espera', 'absorvedor de umidade', 'gel de silica', 'saco de absorcao', 'caixa de desumidificacao', 'unidade/diaria',
-    'manutencao para piscina', 'limpeza de piscina', 'aspirador de piscina', 'aspirador para piscina'],
+    'manutencao para piscina', 'limpeza de piscina', 'aspirador de piscina', 'aspirador para piscina',
+    // (e a diatermia de fisioterapia, Igarapava/SP, edital 058, 11/12/2026)
+    'diatermia'],
 };
 // O descritivo que ABRE com produto que a Digiplus nao cota (regra 3c do
 // README; exaustor, coifa e depurador sairam em 23/09/2026, e a coifa voltou em
@@ -436,7 +438,7 @@ const ficam = [];
 // cada execucao, entao primeiro saem os da execucao anterior.
 const DO_LOTE = new Set(['LT', 'ED']);
 // (o movel na abertura do descritivo, para o item de outra categoria: ver o filtro abaixo)
-const MOVEL_NA_ABERTURA = /^[^a-z]*(?:mesas?|cadeiras?|bancos?|banquetas?|longarinas?|armarios?|estantes?|gaveteiros?|poltronas?|sofas?|carteiras? escolar(?:es)?)\b/;
+const MOVEL_NA_ABERTURA = /^[^a-z]*(?:mesas?|cadeiras?|bancos?|banquetas?|longarinas?|armarios?|aereos?|estantes?|gaveteiros?|poltronas?|sofas?|carteiras? escolar(?:es)?)\b/;
 for (const e of dados.editais) e[C.itens] = e[C.itens].filter(it => !DO_LOTE.has(it[0]));
 
 // A LETRA ACENTUADA QUE O PNCP PERDEU no nome do item: "CAPACIDADE DE
