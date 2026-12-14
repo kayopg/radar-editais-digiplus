@@ -1,21 +1,6 @@
 {
- "varredura": "2026-12-12",
+ "varredura": "2026-12-14",
  "editais": [
-  {
-   "path": "44567014000167/2026/109",
-   "municipio": "São Pedro do Turvo",
-   "uf": "SP",
-   "edital": "Edital nº 2181/2026",
-   "objeto": "REGISTRO DE PRECOS PARA EVENTUAIS COMPRAS DE MATERIAIS DE USO MEDICO HOSPITALAR, ENFERMAGEM, CORRELATOS (PRODUTOS PARA SAUDE) PARA ATENDER UNIDADES BASICAS DE S",
-   "exige": [
-    "Amostra"
-   ],
-   "trechos": {
-    "Amostra": [
-     "produto, conforme regulamentacoes/normas dos orgaos brasileiros competentes bem como rotulagem e registro/notificacao. 4.4 sob pena de desclassificacao, o ganhador do item devera apresentar 01 (uma) amostra de cada produto ofertado, na embalagem primaria, inviolada, perfeitamente identificada, conforme legislacao vigente para arquivo e analise dos tecnicos da secretaria de saude. os produtos dever"
-    ]
-   }
-  },
   {
    "path": "77398154000108/2026/92",
    "municipio": "Jesuítas",
@@ -206,6 +191,21 @@
    "trechos": {
     "Garantia contratual": [
      "acao dos artigos 96 e seguintes da lei nº 14.133, de 2021, pelas razoes constantes do estudo tecnico preliminar. 3.3. o contrato oferece maior detalhamento das regras que serao aplicadas em relacao a garantia da contratacao. 4. modelo de execucao do objeto condicoes de entrega 4.1. os itens deverao ser entregues em ate 15 (quinze) dias uteis, contados do recebimento da ordem de fornecimento ou doc"
+    ]
+   }
+  },
+  {
+   "path": "10882594000165/2026/822",
+   "municipio": "Presidente Epitácio",
+   "uf": "SP",
+   "edital": "Aviso de Contratação Direta nº 42/2026",
+   "objeto": "Aquisição de materiais para práticas pedagógicas, livros de literatura infantil, materiais e equipamentos esportivos, materiais e equipamentos de laboratório, e",
+   "exige": [
+    "Amostra"
+   ],
+   "trechos": {
+    "Amostra": [
+     "area tecnica requisitante. a amostra podera ser exigida somente se prevista e justificada no termo de referencia, com criterios, prazo e local previamente definidos. a ausencia ou desconformidade da amostra, quando regularmente exigida, podera resultar na recusa da proposta. 5.6. encerrada a analise da proposta, sera verificada a habilitacao do fornecedor mais bem classificado. se ele nao atender "
     ]
    }
   },
@@ -480,6 +480,30 @@
    }
   },
   {
+   "path": "45318466000178/2026/311",
+   "municipio": "Pedregulho",
+   "uf": "SP",
+   "edital": "Edital nº 49/2026",
+   "objeto": "[Portal de Compras Públicas] - Aquisição de mobiliários, utensílios e equipamentos para a nova Creche Padrão FDE seis salas, condições e demais exigências const",
+   "exige": [
+    "Amostra",
+    "Carta de solidariedade",
+    "Garantia contratual"
+   ],
+   "trechos": {
+    "Amostra": [
+     "rvar os produtos no transporte e, sempre que possivel, utilizar materiais reciclaveis. a contratada devera cumprir obrigacoes ambientais e de logistica reversa aplicaveis ao produto. a necessidade de amostras, catalogos, consorcios, subcontratacao e garantia de execucao devera ser motivada no processo, evitando barreiras desproporcionais a competicao. transporte, montagem e instalacao 4.3. a contr",
+     "rvar os produtos no transporte e, sempre que possivel, utilizar materiais reciclaveis. a contratada devera cumprir obrigacoes ambientais e de logistica reversa aplicaveis ao produto. a necessidade de amostras, catalogos, consorcios, subcontratacao e garantia de execucao devera ser motivada no processo, evitando barreiras desproporcionais a competicao. transporte, montagem e instalacao 4.3. a contr"
+    ],
+    "Carta de solidariedade": [
+     "a 240°c; acabamento conforme normas abnt. cor: cinza. documentacao tecnica: o fornecedor devera apresentar em dez dias, a seguinte documentacao tecnica em nome do fabricante do produto: declaracao de solidariedade do fabricante, conforme art. 41, iv, da lei nº 14.133/21; certificado de regularidade do ibama (codigo 3- 10); certificado de conformidade do processo de pintura em superficies metalicas"
+    ],
+    "Garantia contratual": [
+     "vel, utilizar materiais reciclaveis. a contratada devera cumprir obrigacoes ambientais e de logistica reversa aplicaveis ao produto. a necessidade de amostras, catalogos, consorcios, subcontratacao e garantia de execucao devera ser motivada no processo, evitando barreiras desproporcionais a competicao. transporte, montagem e instalacao 4.3. a contratada respondera pelo acondicionamento, transporte"
+    ]
+   }
+  },
+  {
    "path": "45132495000140/2026/892",
    "municipio": "Limeira",
    "uf": "SP",
@@ -491,6 +515,21 @@
    "trechos": {
     "Amostra": [
      "u execucao do objeto: criterio de julgamento: fornecimento imediato menor preco unitario universo de disputa da licitacao: modo de disputa: para ampla concorrencia aberto exigencia de demonstracao ou amostra do produto ou servico: ☐ sim sistema eletronico de disputa: ☒ nao bnc – bolsa nacional de compras (www.bnc.org.br) as condicoes de entrega ou fornecimento se darao na forma disposta neste edit"
+    ]
+   }
+  },
+  {
+   "path": "48318182000170/2026/12",
+   "municipio": "Dolcinópolis",
+   "uf": "SP",
+   "edital": "Edital nº 021/2026",
+   "objeto": "Registro de Preços para futura e eventual aquisição de equipamentos eletroeletrônicos, eletrodomésticos, mobiliário, equipamentos hospitalares e utensílios de c",
+   "exige": [
+    "Garantia contratual"
+   ],
+   "trechos": {
+    "Garantia contratual": [
+     "nto para entrega imediata, com prazo de entrega de ate 30 dias da ordem de fornecimento (art. 6º, x, e art. 70, iii, da lei nº 14.133/2021), considerada a baixa complexidade do objeto e a ausencia de garantia de execucao. 8.6. os documentos de habilitacao deverao estar validos na data de sua apresentacao. as me/epp com restricao na regularidade fiscal ou trabalhista terao o prazo de 5 (cinco) dias"
     ]
    }
   }
