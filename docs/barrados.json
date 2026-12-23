@@ -1,22 +1,6 @@
 {
- "varredura": "2026-12-22",
+ "varredura": "2026-12-23",
  "editais": [
-  {
-   "path": "12264628000183/2026/64",
-   "municipio": "Campo Alegre",
-   "uf": "AL",
-   "edital": "Edital nº 054/2026",
-   "objeto": "AQUISIÇÃO DE ELETRODOMÉSTICOS, ELETRÔNICOS E EQUIPAMENTOS INDUSTRIAIS",
-   "exige": [
-    "Amostra"
-   ],
-   "trechos": {
-    "Amostra": [
-     "o sera realizada pela equipe tecnica do orgao demandante, exclusivamente para verificar a compatibilidade do produto ofertado com as especificacoes deste termo de referencia. 5.4.3. a apresentacao de amostras somente sera exigida quando necessaria a verificacao da conformidade tecnica do produto ofertado, mediante decisao devidamente motivada pela administracao, observados os principios da razoabi",
-     "inco) dias uteis, contados da convocacao realizada no sistema eletronico, sob pena de desclassificacao da proposta, ressalvada a hipotese de prorrogacao prevista neste termo de referencia. 5.4.7. 7as amostras poderao ser entregues pessoalmente na sede da comissao permanente de licitacoes ou encaminhadas por servico postal ou transportadora, observando-se o prazo estabelecido no item anterior. preg"
-    ]
-   }
-  },
   {
    "path": "30499223000106/2026/3",
    "municipio": "Mulungu do Morro",
@@ -206,26 +190,6 @@
    }
   },
   {
-   "path": "83021808000182/2026/803",
-   "municipio": "Chapecó",
-   "uf": "SC",
-   "edital": "Edital nº 489/2026",
-   "objeto": "[Portal de Compras Públicas] - AQUISIÇÃO DE EQUIPAMENTOS E ACESSÓRIOS PARA LIMPEZA E CONSERVAÇÃO, MOBILIÁRIO INFANTIL E ITENS DE APOIO OPERACIONAL E INSTITUCION",
-   "exige": [
-    "Amostra",
-    "Garantia contratual"
-   ],
-   "trechos": {
-    "Amostra": [
-     "o previa da contratante, permanecendo a contratada integralmente responsavel pelo fornecimento, pela integridade dos produtos e pelo cumprimento de todas as obrigacoes assumidas. 4.4 da exigencia de amostras a apresentacao de amostras e necessaria para que a administracao possa aferir a compatibilidade material entre o objeto ofertado pelo licitante e a solucao habil a satisfazer sua necessidade n",
-     "ermanecendo a contratada integralmente responsavel pelo fornecimento, pela integridade dos produtos e pelo cumprimento de todas as obrigacoes assumidas. 4.4 da exigencia de amostras a apresentacao de amostras e necessaria para que a administracao possa aferir a compatibilidade material entre o objeto ofertado pelo licitante e a solucao habil a satisfazer sua necessidade nos casos onde a mera anali"
-    ],
-    "Garantia contratual": [
-     "s deverao possuir garantia minima conforme a natureza de cada item, observando- se, no minimo, o prazo legal previsto no codigo de defesa do consumidor — lei nº 8.078/1990 —, sem prejuizo de eventual garantia contratual superior ofertada pelo fabricante ou pela contratada. 14.2 considerando a diversidade dos produtos contemplados na contratacao, destinados ao uso continuo nas instituicoes educativ"
-    ]
-   }
-  },
-  {
    "path": "45132495000140/2026/892",
    "municipio": "Limeira",
    "uf": "SP",
@@ -267,6 +231,42 @@
    "trechos": {
     "Amostra": [
      " lances, juntamente com a proposta recomposta e documentos complementares de habilitacao, devendo ser encaminhados na plataforma eletronica; 15.3 a empresa ao ser convocada para a etapa de analise de amostra devera apresentar do catalogo, manual ou documento equivalente que apresente o descritivo tecnico do produto, de acordo com o art. 17, §3º, da lei federal nº 14.133, de 2021 c/c art. 29, §1º, "
+    ]
+   }
+  },
+  {
+   "path": "46374500000194/2027/130",
+   "municipio": "Franca",
+   "uf": "SP",
+   "edital": "Edital nº 67/2027",
+   "objeto": "AQUISIÇÃO DE CADEIRA DE RODAS INFANTIL ADAPTADA PARA ATENDER DEMANDA JUDICIAL DESTE DEPARTAMENTO DE SAÚDE.",
+   "exige": [
+    "Amostra",
+    "Garantia contratual"
+   ],
+   "trechos": {
+    "Amostra": [
+     "as especificacoes do objeto, podera ser colhida a manifestacao escrita do setor requisitante do servico ou da area especializada no objeto. 7.15 caso seja estabelecida a exigencia de apresentacao de amostra(s) ou de execucao de prova de conceito na documentacao que integra este edital como anexo considerando o objeto da licitacao, por ocasiao do julgamento das propostas, sera exigido do licitante ",
+     " podera ser colhida a manifestacao escrita do setor requisitante do servico ou da area especializada no objeto. 7.15 caso seja estabelecida a exigencia de apresentacao de amostra(s) ou de execucao de prova de conceito na documentacao que integra este edital como anexo considerando o objeto da licitacao, por ocasiao do julgamento das propostas, sera exigido do licitante classificado em primeiro lug"
+    ],
+    "Garantia contratual": [
+     "o [esp19]: nota para uso da minuta padronizada 1) a redacao da(s) subdivisao(oes) desta clausula decima deve ser definida pela administracao conforme a necessidade ou nao de exigencia de prestacao de garantia de execucao contratual. a redacao que for adotada na(s) subdivisao(oes) desta clausula devera manter harmonia com a disciplina dos demais instrumentos da contratacao. 2) a primeira alternativ",
+     "a com a disciplina dos demais instrumentos da contratacao. 2) a primeira alternativa de redacao para subdivisao da clausula decima (item 10.1) deve ser adotada se nao houver exigencia de prestacao de garantia de execucao contratual, com a supressao dos comentarios explicativos sublinhados e do texto da segunda alternativa contendo diversas subdivisoes (itens 10.2 a 10.17 com suas subdivisoes, as d"
+    ]
+   }
+  },
+  {
+   "path": "46582185000190/2026/137",
+   "municipio": "Jacupiranga",
+   "uf": "SP",
+   "edital": "Edital nº 64/2026",
+   "objeto": "Aquisição de aparelhos de ar condicionado do tipo SPLIT INVERTER com o objetivo de atender às necessidades das Secretarias Municipais de Jacupiranga.",
+   "exige": [
+    "Garantia contratual"
+   ],
+   "trechos": {
+    "Garantia contratual": [
+     " primeira - garantia de execucao (art. 92, xii e xiii) 11.1. nao havera exigencia de garantia contratual da execucao nos termos do art. 96 e seguintes da lei n° 14.133/21. 11.2. nao se confunde com a garantia de execucao dispensada no item 11.1 a garantia do proprio produto, na forma dos itens 8.1 do anexo i - termo de referencia. clausula decima segunda - infracoes e sancoes administrativas (art."
     ]
    }
   },
