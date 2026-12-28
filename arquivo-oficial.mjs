@@ -96,8 +96,22 @@ const PESO_NOME = [[/edital/, 100], [/termo\s*de\s*referencia|^tr[\s_.-]|anexo\s
 // Alegre/MG vinha numa pasta chamada "EDITAL E ANEXOS - PREGAO 90625_2026", e
 // com o caminho inteiro os quatro PDFs empatavam em 100 — inclusive a ata de
 // registro de precos, que nao tem descritivo nenhum.
+// E o termo de referencia que vem em OUTRO zip dentro do pacote: "Anexo II - Termo de Referência.zip"
+// com "Anexo II - Termo de Referência/TR.pdf" dentro (Ribeirão Preto/SP, pregão 236/2026, 28/12/2026;
+// usuario: "os descritivos estao no edital" — o edital so diz "Conforme Anexo II – Termo de Referência"
+// e os itens ficavam com o texto do PNCP). So o zip cujo nome diz termo, especificacao, descritivo ou
+// memorial e aberto, um nivel; o PDF de dentro entra com o peso do proprio nome ("TR.pdf").
+const ZIP_DO_TERMO = /termo\s*de\s*refer|(?:^|[^a-z])tr(?:[^a-z]|$)|especifica|descritiv|memorial/;
 export function pdfsDoZip(bytes) {
-  return pdfsDasEntradas(abreZip(bytes));
+  const entradas = abreZip(bytes);
+  const deDentro = [];
+  for (const e of entradas) {
+    if (extDe(e.nome) !== 'zip' || !ZIP_DO_TERMO.test(norm(e.nome.split('/').pop()).replace(/\.zip$/, ''))) continue;
+    let z = null;
+    try { z = abreZip(e.abre()); } catch { continue; }
+    for (const x of z || []) if (extDe(x.nome) === 'pdf') deDentro.push({ ...x, nome: e.nome + '/' + x.nome });
+  }
+  return pdfsDasEntradas([...entradas, ...deDentro]);
 }
 
 // O mesmo peso para qualquer pacote ja aberto (zip ou rar).

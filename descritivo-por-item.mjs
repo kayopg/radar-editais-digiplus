@@ -3908,12 +3908,18 @@ function blocosComEspecificacao(plano) {
 // precos, que nao dizia o gas, a serpentina de cobre nem o Wi-Fi do item 7. Vale com o paragrafo e o
 // item no mesmo numero, em sequencia desde o 1, tres ou mais, e dois "campo:" em cada um; o ultimo
 // fecha no paragrafo seguinte do termo ("1.4 Requisitos gerais...").
+// a linha que so remete ao termo (ver a linha entre o numero e o preco)
+const REMETE_AO_TERMO = /conforme\s+(?:o\s+)?anexo\b|conforme\s+(?:o\s+)?termo\s+de\s+refer|especifica[çc][ãa]o\s+detalhada\s+constar/i;
 function paragrafosPorItem(plano) {
   const grupos = new Map();
-  for (const m of plano.matchAll(/(?:^|\s)(?:•\s*)?(\d{1,2}(?:\.\d{1,2}){0,2})\.(\d{1,3})\.?\s*ITEM\s+0*(\d{1,3})\s*[–—-]\s*(?=\p{Lu})/gu)) {
+  // (e o "Item 1." com ponto, em prosa: "3.2. Segue a especificação dos itens: 3.2.1. Item 1. Bebedouro
+  // industrial com reservatório mínimo de 500 L...; ... 3.2.2. Item 2. Botijão térmico..." — Ribeirão
+  // Preto/SP, pregões 236 e 189/2026, 28/12/2026; a tabela do edital so dizia "A especificação
+  // detalhada constará no subitem 3.2")
+  for (const m of plano.matchAll(/(?:^|\s)(?:•\s*)?(\d{1,2}(?:\.\d{1,2}){0,2})\.(\d{1,3})\.?\s*(?:ITEM|Item)\s+0*(\d{1,3})\s*([–—-]|\.(?=\s))\s*(?=\p{Lu})/gu)) {
     if (+m[2] !== +m[3]) continue;
     const g = grupos.get(m[1]) || [];
-    if (+m[3] === g.length + 1) g.push({ n: +m[3], ini: m.index, de: m.index + m[0].length });
+    if (+m[3] === g.length + 1) g.push({ n: +m[3], ini: m.index, de: m.index + m[0].length, prosa: m[4] === '.' });
     grupos.set(m[1], g);
   }
   const maior = [...grupos].sort((a, b) => b[1].length - a[1].length)[0];
@@ -3929,14 +3935,21 @@ function paragrafosPorItem(plano) {
   const saida = {};
   seq.forEach((c, i) => {
     let t = plano.slice(c.de, i + 1 < seq.length ? seq[i + 1].ini : c.de + 4000);
-    if (i + 1 === seq.length) { const f = seguinte.exec(t); if (!f) return; t = t.slice(0, f.index); }
+    // (o ultimo fecha no paragrafo seguinte, "1.4", ou no irmao que nao e item, "3.2.11. Os bens devem
+    // satisfazer...", Ribeirão Preto/SP)
+    if (i + 1 === seq.length) {
+      const irmao = new RegExp('\\s' + prefixo.replace(/\./g, '\\.') + '\\.' + (c.n + 1) + '\\.?\\s+(?=\\p{Lu})', 'u');
+      const fins = [seguinte.exec(t), irmao.exec(t)].filter(Boolean);
+      if (!fins.length) return;
+      t = t.slice(0, Math.min(...fins.map(f => f.index)));
+    }
     t = tiraTimbre(t, timbres).replace(/\s+/g, ' ').replace(/\s*•\s*$/, '');
     if (sobra && /P[áa]gina\s+\d/i.test(plano.slice(c.de, c.de + t.length + 400))) t = t.replace(sobra, '');
     t = t
       // os campos colados: "9.000 BTU/h (refrigeração e aquecimento)Ciclo: Quente e Frio,Tecnologia: Inverter"
       .replace(/([\p{Ll}\d).,])(?=\p{Lu}\p{Ll}{2,}(?:[ \/]\p{L}+){0,3}(?:\s\([^)]{2,20}\))?:)/gu, '$1 ')
       .replace(/\s+/g, ' ').trim();
-    if (t.length >= 40 && t.length <= 2500 && (t.match(/\p{L}\)?:/gu) || []).length >= 3) saida[c.n] = t;
+    if (t.length >= 40 && t.length <= 2500 && ((t.match(/\p{L}\)?:/gu) || []).length >= 3 || (c.prosa && t.length >= 80))) saida[c.n] = t;
   });
   return saida;
 }
@@ -4588,7 +4601,7 @@ try { manuais = JSON.parse(fs.readFileSync(path.join(DIR, 'descritivos-manuais.j
 
 const revisaOrtografia = criaRevisor(Object.values(base.editais).flatMap(v => (v.secoes || []).map(s => s.texto)));
 
-let itensDentroDeOutro = 0, avisosPedidos = 0, rotulosNoEdital = 0, linhasDePreco = 0, linhasDoLote = 0, sobrasDeFolha = 0, descricaoDepoisDoPreco = 0, continuacoesDaFolha = 0, seguintesCortados = 0, comTexto = 0, semTexto = 0, itensTotal = 0, itensRicos = 0, doCatalogo = 0, cabecasRecuperadas = 0, linhasTrocadas = 0, habilitacaoTirada = 0, sobrasTiradas = 0, linhasPeloPreco = 0, linhasCompletadas = 0, restosPelaCopia = 0, linhasCurtas = 0, cotasDoPrincipal = 0, lotesInteiros = 0, linhasLoteItem = 0, sobrasDaRevisao = 0, tabelasItemEspecificacao = 0;
+let itensDentroDeOutro = 0, avisosPedidos = 0, rotulosNoEdital = 0, linhasDePreco = 0, linhasDoLote = 0, sobrasDeFolha = 0, descricaoDepoisDoPreco = 0, continuacoesDaFolha = 0, seguintesCortados = 0, comTexto = 0, semTexto = 0, itensTotal = 0, itensRicos = 0, doCatalogo = 0, cabecasRecuperadas = 0, linhasTrocadas = 0, habilitacaoTirada = 0, sobrasTiradas = 0, linhasPeloPreco = 0, linhasCompletadas = 0, restosPelaCopia = 0, linhasCurtas = 0, cotasDoPrincipal = 0, lotesInteiros = 0, linhasLoteItem = 0, sobrasDaRevisao = 0, tabelasItemEspecificacao = 0, remissoesTrocadas = 0;
 
 // UM EDITAL, sobre o texto que vier: o termo de referencia sozinho ou o edital
 // inteiro (ver o laco logo abaixo). As etapas que olham o edital inteiro e o
@@ -4672,6 +4685,7 @@ function recortaEdital(e, v, secoes) {
       if (!tabela[it[0]] || !serve(it[1], tabela[it[0]], true)) continue;
       if (!it[6]) itensRicos++;
       it[6] = tabela[it[0]];
+      it.daTabela = true;
     }
   }
   // e o "Descritivo técnico: Item 01 – Nome ..." (ver blocosDoDescritivoTecnico), que vale tambem com
@@ -4724,6 +4738,10 @@ function recortaEdital(e, v, secoes) {
       const t = linha && juntaPartidas(linha, textoPlano);
       if (process.env.DEPURA_ITEM === e[C.path] + '#' + it[0]) console.error('DEPURA atual:', it[6], '\nDEPURA linha:', t, '\nDEPURA termo:', termoDaCategoria(normIgual(it[6] || '').slice(0, 300)), 'fala:', falaDoMesmoProduto(it[1], String(it[6] || '')), 'palavras:', palavrasDoItem(it[1]));
       if (!t) continue;
+      // A linha que so remete ao termo ("Purificador de água natural e gelada Conforme Anexo II –
+      // Termo de Referência.", "A especificação detalhada constará no subitem 3.2") nao toma o lugar
+      // de um descritivo muito maior: era o que o termo dizia do item (Ribeirão Preto/SP, 28/12/2026)
+      if (it[6] && REMETE_AO_TERMO.test(t) && so(it[6]).length > 2 * so(t).length) continue;
       // O rotulo do PNCP que ja traz a linha INTEIRA ganha dela quando a tabela
       // a partiu na virada de folha: o freezer de Agudos do Sul/PR sai "...FAIXA
       // DE TEMPERATURA ENTRE 0°C A" do edital e completo do PNCP.
@@ -4735,7 +4753,9 @@ function recortaEdital(e, v, secoes) {
       // a linha achada pelo numero e pelo preco fica no lugar.
       // (so o nome do produto: a comparacao de palavras com o rotulo aceitava a
       // estufa pelo "alimentacao" e pelo "110" que ela divide com o rotulo)
-      if (termoDaCategoria(normIgual(it[6]).slice(0, 300)) === -1 && termoDaCategoria(normIgual(t).slice(0, 120)) !== -1) { linhasPeloPreco++; (it[6] = t, it.doPreco = linha === peloPreco); continue; }
+      // (menos o texto da tabela de itens comprovada — os paragrafos "3.2.9. Item 9. Purificador de bancada..."
+      // de Ribeirão Preto/SP, que nao comecam por "purificador de agua")
+      if (!it.daTabela && termoDaCategoria(normIgual(it[6]).slice(0, 300)) === -1 && termoDaCategoria(normIgual(t).slice(0, 120)) !== -1) { linhasPeloPreco++; (it[6] = t, it.doPreco = linha === peloPreco); continue; }
       // E o descritivo que CONTRADIZ a linha achada pelo numero e pelo PRECO do
       // proprio item, a prova mais forte que ha: o item 2 de Florianopolis/SC
       // (edital 377, 12 un a R$ 2.043) e o "DESUMIDIFICADOR PARA AMBIENTES ATE 30
@@ -8091,6 +8111,34 @@ function etapasFinais(e, v, secoes) {
       }
     }
   }
+  // A REMISSAO AO TERMO NO LUGAR DA ESPECIFICACAO: "Frigobar A especificação detalhada constará no
+  // subitem 3.2 deste Termo." (Ribeirão Preto/SP, pregão 189/2026, 28/12/2026; usuario: "os descritivos
+  // estao no edital"). O termo descreve o item numa linha "9 Refrigerador compacto tipo frigobar...
+  // Garantia mínima de 12 meses. UN 40", ou junta a cota principal e a reservada, "1 e 2 Refrigerador
+  // doméstico vertical, duplex... UN 90" (68 + 22). Vale a linha com o numero do item e a quantidade
+  // dele (ou a soma das duas), que nao seja outra remissao e cite o produto do item.
+  for (const it of v.itens) {
+    if (!it[6] || it[9] || !REMETE_AO_TERMO.test(it[6])) continue;
+    const n = +it[0], qtd = x => +((v.itens.find(y => +y[0] === x) || [])[2]) || 0;
+    const ws = palavrasDoItem(it[1]);
+    // (primeiro o gemeo da cota — mesmo nome e mesmo preco no PNCP, numero vizinho — quando ele ja tem
+    // o texto do termo: a linha "3 e 4 Bebedouro industrial de bancada..." atravessa a folha e o item 4
+    // ja a tem inteira)
+    const gemeo = v.itens.find(y => y !== it && Math.abs(+y[0] - n) === 1 && soLetrasEspaco(y[1]) === soLetrasEspaco(it[1])
+      && Math.abs(+y[4] - +it[4]) < 0.005 && y[6] && !y[9] && !REMETE_AO_TERMO.test(y[6]) && y[6].length >= 60);
+    if (gemeo) { rastroFinal(e, it, 'antes do gemeo no lugar da remissao'); it[6] = gemeo[6]; remissoesTrocadas++; continue; }
+    for (const m of planoCorrido.matchAll(/(?:^|\s)0*(\d{1,3})(?:\s+e\s+0*(\d{1,3}))?\s+(?=[A-ZÀ-Ú])([^]{20,1500}?)\s+(?:UN|UND|UNID|UNIDADE)\.?\s+0*(\d{1,5})(?![\d.,])/g)) {
+      const a = +m[1], b = m[2] ? +m[2] : null;
+      if (a !== n && b !== n) continue;
+      if (+m[4] !== (b ? qtd(a) + qtd(b) : +it[2])) continue;
+      const t = m[3].replace(/\s+/g, ' ').trim();
+      if (REMETE_AO_TERMO.test(t) || !ws.some(w => normIgual(t.slice(0, 200)).includes(w))) continue;
+      rastroFinal(e, it, 'antes da linha no lugar da remissao');
+      it[6] = revisaOrtografia(t);
+      remissoesTrocadas++;
+      break;
+    }
+  }
   // AS SOBRAS NO FIM (e no meio) que a revisao de 11/12/2026 achou na lista inteira (usuario: "tem
   // MUITOS editais com descritivo errado ... Confira um por um"): o rodape do grupo de avisos
   // ("Whatsapp – Entre no grupo de avisos do Whatsapp pelo link: ijui.net/grupo - PÁG. 27 DE 30.
@@ -8344,6 +8392,7 @@ console.log(`${lotesInteiros} item(ns) do PNCP que sao o lote inteiro, com a tab
 console.log(`${linhasLoteItem} item(ns) com a linha da tabela "LOTE ITEM" numerada dentro do lote`);
 console.log(`${sobrasDaRevisao} descritivo(s) sem as sobras do fim achadas na revisao de 11/12`);
 console.log(`${tabelasItemEspecificacao} item(ns) pela tabela "ITEM ESPECIFICAÇÃO" de duas colunas`);
+console.log(`${remissoesTrocadas} item(ns) com a linha do termo no lugar da remissao ("A especificação detalhada constará...")`);
 console.log(`${avisosPedidos} item(ns) com o aviso de conferir no termo de referencia a pedido (descritivos-manuais.json, "avisos")`);
 console.log(`termo de referencia primeiro: ${doTermo} item(ns) com o texto do termo, ${doResto} com o de todos os arquivos`);
 console.log(cabecasRecuperadas + " descritivo(s) tiveram o nome do produto recuperado na frente");
