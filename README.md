@@ -564,7 +564,8 @@ Sem eles cerca de 60% da lista é lixo. Aplicados nesta ordem, dentro do `varred
    e só a palavra inteira: o "climatizador evaporativo para tendas" fica, e o "que atenda"
    não conta. Na revisão de 11/12/2026 também: a **diatermia** de fisioterapia (Igarapava/SP), a
    **cozinha completa/modulada/planejada** em MDF (Novo Machado/RS), e, só na frente do nome, a **bomba
-   de vácuo/drenagem/dreno** de ar-condicionado (SSP/SP 130) e o armário **aéreo** (Três Passos/RS).
+   de vácuo/drenagem/dreno** de ar-condicionado (SSP/SP 130) e o armário **aéreo** (Três Passos/RS). E o **marmiteiro** (28/12/2026, usuário: "marmiteiro nao cotamos"), que o PNCP cadastra como
+   "Aquecedor De Marmita" (Ribeirão Preto/SP, pregão 236/2026, item 8): no nome e no texto do edital.
 5. **Duplicatas** — o mesmo edital sai duas vezes (publicação direta e via portal
    intermediário). Agrupa por município + UF + dia de encerramento + quantidade + valor,
    depois do filtro por portal: das cópias, fica a que passou por ele (30/09/2026).

@@ -1009,7 +1009,10 @@ const VETO_ITEM = ["evaporador de agua","mangueira","chapa fogao","chapa para fo
 // (5Aereos+4Balcoes...)" (Novo Machado/RS, edital 39), em qualquer lugar; a "Bomba De Vácuo ... Bomba de
 // drenagem para aparelho de ar condicionado" (SSP/SP, edital 130) e o armario "Aéreo com passa fio ...
 // para tomada do ar condicionado" (Tres Passos/RS, edital 214), so na frente (VETO_SO_NA_FRENTE)
-"diatermia","cozinha completa","cozinha modulada","cozinha planejada","bomba de vacuo","bomba de drenagem","bomba de dreno","aereo","aereos"];
+"diatermia","cozinha completa","cozinha modulada","cozinha planejada","bomba de vacuo","bomba de drenagem","bomba de dreno","aereo","aereos",
+// 28/12/2026: o marmiteiro, que o PNCP cadastra como "Aquecedor De Marmita material: aço inoxidável..."
+// (Ribeirão Preto/SP, pregão 236/2026, item 8; usuario: "marmiteiro nao cotamos"), em qualquer lugar
+"marmiteiro","marmiteira","aquecedor de marmita","aquecedor de marmitas","aquecedor para marmita","aquecedor para marmitas"];
 
 // 5.3e - termos de PECA ou ACESSORIO: so vetam quando vem antes do termo da
 // categoria, isto e, quando sao o nome do produto (ver veto-item.mjs). Os outros

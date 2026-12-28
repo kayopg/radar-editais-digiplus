@@ -123,7 +123,10 @@ const VETO = {
   TODAS: ['longarina de espera', 'absorvedor de umidade', 'gel de silica', 'saco de absorcao', 'caixa de desumidificacao', 'unidade/diaria',
     'manutencao para piscina', 'limpeza de piscina', 'aspirador de piscina', 'aspirador para piscina',
     // (e a diatermia de fisioterapia, Igarapava/SP, edital 058, 11/12/2026)
-    'diatermia'],
+    'diatermia',
+    // (e o marmiteiro pelo texto do edital: "Marmiteiro elétrico coletivo para no mínimo 50 marmitas",
+    // Ribeirão Preto/SP, 28/12/2026 — usuario: "marmiteiro nao cotamos")
+    'marmiteiro', 'marmiteira', 'aquecedor de marmita', 'aquecedor para marmita'],
 };
 // O descritivo que ABRE com produto que a Digiplus nao cota (regra 3c do
 // README; exaustor, coifa e depurador sairam em 23/09/2026, e a coifa voltou em
