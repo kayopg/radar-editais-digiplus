@@ -4588,7 +4588,7 @@ try { manuais = JSON.parse(fs.readFileSync(path.join(DIR, 'descritivos-manuais.j
 
 const revisaOrtografia = criaRevisor(Object.values(base.editais).flatMap(v => (v.secoes || []).map(s => s.texto)));
 
-let itensDentroDeOutro = 0, avisosPedidos = 0, rotulosNoEdital = 0, linhasDePreco = 0, linhasDoLote = 0, sobrasDeFolha = 0, descricaoDepoisDoPreco = 0, continuacoesDaFolha = 0, seguintesCortados = 0, comTexto = 0, semTexto = 0, itensTotal = 0, itensRicos = 0, doCatalogo = 0, cabecasRecuperadas = 0, linhasTrocadas = 0, habilitacaoTirada = 0, sobrasTiradas = 0, linhasPeloPreco = 0, linhasCompletadas = 0, restosPelaCopia = 0, linhasCurtas = 0, cotasDoPrincipal = 0, lotesInteiros = 0, linhasLoteItem = 0, sobrasDaRevisao = 0;
+let itensDentroDeOutro = 0, avisosPedidos = 0, rotulosNoEdital = 0, linhasDePreco = 0, linhasDoLote = 0, sobrasDeFolha = 0, descricaoDepoisDoPreco = 0, continuacoesDaFolha = 0, seguintesCortados = 0, comTexto = 0, semTexto = 0, itensTotal = 0, itensRicos = 0, doCatalogo = 0, cabecasRecuperadas = 0, linhasTrocadas = 0, habilitacaoTirada = 0, sobrasTiradas = 0, linhasPeloPreco = 0, linhasCompletadas = 0, restosPelaCopia = 0, linhasCurtas = 0, cotasDoPrincipal = 0, lotesInteiros = 0, linhasLoteItem = 0, sobrasDaRevisao = 0, tabelasItemEspecificacao = 0;
 
 // UM EDITAL, sobre o texto que vier: o termo de referencia sozinho ou o edital
 // inteiro (ver o laco logo abaixo). As etapas que olham o edital inteiro e o
@@ -8052,6 +8052,45 @@ function etapasFinais(e, v, secoes) {
       it[6] = revisaOrtografia(m[1].replace(/\s+/g, ' ').trim());
     }
   }
+  // A TABELA "ITEM ESPECIFICAÇÃO" DE DUAS COLUNAS, sem quantidade nem preco: "3.1. ... descritas na
+  // tabela abaixo: ITEM ESPECIFICAÇÃO 01 Refrigerador Duplex (02 portas), Frost Free, cor branca, 127V...
+  // [rodape da assinatura digital] 02 Frigobar com capacidade de 90 – 125 litros... 4. REQUISITOS DA
+  // CONTRATAÇÃO" (SEMAE, Piracicaba/SP, dispensa 2027/000001, 28/12/2026; usuario: "descritivo
+  // incorreto"). O recorte juntava a linha de preco do item 1 com o texto de tras dela, a clausula
+  // "1.1. Aquisição de refrigerador e frigobares, nos termos da tabela abaixo... ITEM ESPECIFICAÇÃO
+  // UNID. QTD. ESTIMADA VALOR UNITÁRIO VALOR TOTAL". Vale com uma linha por item do PNCP, em sequencia
+  // desde o 01, cada uma citando o produto do item, e a ultima fechando na secao numerada seguinte.
+  {
+    const cab = /\bITEM\s+ESPECIFICA[ÇC][ÃA]O\s+(?=0*1\s+[A-ZÀ-Ú])/.exec(planoCorrido);
+    if (cab && v.itens.length >= 1) {
+      const resto = planoCorrido.slice(cab.index + cab[0].length, cab.index + cab[0].length + 3000 * (v.itens.length + 1));
+      const linhas = [];
+      for (const m of resto.matchAll(/(?:^|\s)0*(\d{1,3})\s+(?=[A-ZÀ-Ú])/g)) {
+        if (+m[1] !== linhas.length + 1) continue;
+        if (linhas.length && m.index - linhas[linhas.length - 1].index > 3000) break;
+        linhas.push(m);
+      }
+      const itens = [...v.itens].sort((a, b) => a[0] - b[0]);
+      if (linhas.length === itens.length && itens.every((it, k) => +it[0] === k + 1)) {
+        const textos = linhas.map((m, k) => {
+          let t = resto.slice(m.index + m[0].length, linhas[k + 1] ? linhas[k + 1].index : m.index + m[0].length + 3000);
+          if (!linhas[k + 1]) { const fim = /\s\d{1,2}\.\s+[A-ZÀ-Ú]{3,}/.exec(t); t = fim ? t.slice(0, fim.index) : ''; }
+          // (o rodape da assinatura digital no meio: "Para conferência, acesse o site https://sempapel...
+          // Pág. 1 de 8 - Documento assinado digitalmente por ... CPF: ***.989.868-**")
+          t = t.replace(/\s*Para confer[êe]ncia,\s+acesse\s+o\s+site[\s\S]*?CPF:\s*\S+/gi, ' ');
+          if (timbresDaqui === null) timbresDaqui = timbresDoEdital(String(secoes || ''));
+          return tiraTimbre(t.replace(/\s+/g, ' ').trim(), timbresDaqui).replace(/\s+/g, ' ').trim();
+        });
+        const cita = (it, t) => { const ws = palavrasDoItem(it[1]); return ws.length && ws.some(w => normIgual(t.slice(0, 200)).includes(w)); };
+        if (textos.every((t, k) => t.length >= 30 && cita(itens[k], t))) itens.forEach((it, k) => {
+          if (it[6] === textos[k]) return;
+          rastroFinal(e, it, 'antes da tabela item especificacao');
+          it[6] = revisaOrtografia(textos[k]);
+          tabelasItemEspecificacao++;
+        });
+      }
+    }
+  }
   // AS SOBRAS NO FIM (e no meio) que a revisao de 11/12/2026 achou na lista inteira (usuario: "tem
   // MUITOS editais com descritivo errado ... Confira um por um"): o rodape do grupo de avisos
   // ("Whatsapp – Entre no grupo de avisos do Whatsapp pelo link: ijui.net/grupo - PÁG. 27 DE 30.
@@ -8304,6 +8343,7 @@ console.log(`${cotasDoPrincipal} item(ns) de cota reservada com a especificacao 
 console.log(`${lotesInteiros} item(ns) do PNCP que sao o lote inteiro, com a tabela do lote como descritivo`);
 console.log(`${linhasLoteItem} item(ns) com a linha da tabela "LOTE ITEM" numerada dentro do lote`);
 console.log(`${sobrasDaRevisao} descritivo(s) sem as sobras do fim achadas na revisao de 11/12`);
+console.log(`${tabelasItemEspecificacao} item(ns) pela tabela "ITEM ESPECIFICAÇÃO" de duas colunas`);
 console.log(`${avisosPedidos} item(ns) com o aviso de conferir no termo de referencia a pedido (descritivos-manuais.json, "avisos")`);
 console.log(`termo de referencia primeiro: ${doTermo} item(ns) com o texto do termo, ${doResto} com o de todos os arquivos`);
 console.log(cabecasRecuperadas + " descritivo(s) tiveram o nome do produto recuperado na frente");
