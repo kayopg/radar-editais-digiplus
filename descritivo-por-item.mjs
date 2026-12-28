@@ -8177,6 +8177,13 @@ function etapasFinais(e, v, secoes) {
       if (!it[6] || it[9]) continue;
       let t = String(it[6]);
       for (const [re, por] of SOBRAS_NO_MEIO) t = t.replace(re, por);
+      // (e as colunas da linha no meio da frase, na virada da folha: "tampa em PP, com UN 100 pés" —
+      // a quantidade do item ou a soma com o gemeo da cota, 75 + 25, Ribeirão Preto/SP, 28/12/2026)
+      {
+        const qs = new Set([Math.round(+it[2])]);
+        for (const y of v.itens) if (y !== it && Math.abs(+y[0] - +it[0]) === 1 && soLetrasEspaco(y[1]) === soLetrasEspaco(it[1]) && Math.abs(+y[4] - +it[4]) < 0.005) qs.add(Math.round(+it[2] + +y[2]));
+        t = t.replace(/\s(?:UN|UND|UNID|UNIDADE)\.?\s+0*(\d{1,5})\s+(?=[a-zà-ú])/g, (m, q) => qs.has(+q) ? ' ' : m);
+      }
       for (let volta = 0; volta < 3; volta++) {
         const antes = t;
         for (const re of SOBRAS_NO_FIM) t = t.replace(re, '');
