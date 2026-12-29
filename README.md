@@ -573,7 +573,9 @@ Sem eles cerca de 60% da lista é lixo. Aplicados nesta ordem, dentro do `varred
    Campinas/SP, edital 105/2026, item 39); e, só na frente do nome, o **conjunto de ventilação** de painel
    elétrico (SAAE São Carlos/SP, edital 1/2027, item 27).
    E, também só na frente do nome, a **caixa de PVC para instalação** de ar-condicionado e a caixa de
-   passagem (29/12/2026, usuário: "nao cotamos"; Guariba/SP, edital 143, itens 58 e 268).
+   passagem (29/12/2026, usuário: "nao cotamos"; Guariba/SP, edital 143, itens 58 e 268). E o
+   **bebedouro de animal de laboratório**, a garrafa da gaiola de camundongos (29/12/2026, com o "sim" do
+   usuário; UFSM, Santa Maria/RS, edital 495, itens 33 e 34).
 5. **Duplicatas** — o mesmo edital sai duas vezes (publicação direta e via portal
    intermediário). Agrupa por município + UF + dia de encerramento + quantidade + valor,
    depois do filtro por portal: das cópias, fica a que passou por ele (30/09/2026).

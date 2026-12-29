@@ -1021,7 +1021,11 @@ const VETO_ITEM = ["evaporador de agua","mangueira","chapa fogao","chapa para fo
 // 29/12/2026 (usuario, "nao cotamos"): a caixa de PVC embutida na parede para a instalacao do split, "CAIXA EM PVC
 // PARA INSTALACAO DE AR CONDICIONADO SPLIT" (Guariba/SP, edital 143, itens 58 e 268). So na frente do produto: o
 // ar-condicionado "com caixa de passagem" fica.
-"caixa em pvc","caixa de pvc","caixa pvc","caixa de passagem","caixa para instalacao","caixa p/ instalacao","caixa de instalacao","caixa para pre instalacao","caixa para pre-instalacao","caixa de pre-instalacao"];
+"caixa em pvc","caixa de pvc","caixa pvc","caixa de passagem","caixa para instalacao","caixa p/ instalacao","caixa de instalacao","caixa para pre instalacao","caixa para pre-instalacao","caixa de pre-instalacao",
+// 29/12/2026 (usuario, "sim" a tirar): o bebedouro de animal de laboratorio, a garrafa de polissulfona da gaiola,
+// "Bebedouro Animal Laboratório ... mini-isoladores de camundongos" (UFSM, Santa Maria/RS, edital 495, itens 33
+// e 34), em qualquer lugar. O bovino e o australiano ja saiam.
+"bebedouro animal","animal laboratorio","camundongo","mini-isolador","mini isolador"];
 
 // 5.3e - termos de PECA ou ACESSORIO: so vetam quando vem antes do termo da
 // categoria, isto e, quando sao o nome do produto (ver veto-item.mjs). Os outros
