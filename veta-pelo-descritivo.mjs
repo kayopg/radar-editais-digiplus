@@ -27,7 +27,7 @@ import { leVistas } from './datas-alteradas.mjs';
 import { disputaDepoisDoPrazo } from './data-do-edital.mjs';
 import { vendaPorLote, declaraPorItem, totaisPorLote, lotesPelosTotais, lotesPelaTabelaDeGrupo, lotesPeloRotulo, lotesPelaColunaDoLote, lotesPelaLinhaComLote, lotesPorFaixa, lotesPorSecao,
   umProdutoPorLote, loteEOItem, lotesLoteUnico, lotesPelaTabelaLoteItem, lotesPeloTextoDoItem, lotesPorFaixaDeItens, lotesPorSecaoComItem, lotesPelaLinhaLoteNome, lotesUmItemPorLote, lotesPelaTabelaLoteItemNome,
-  lotesPeloCabecalhoDoGrupo, linhasDaTabelaLoteItem } from './lotes.mjs';
+  lotesPeloCabecalhoDoGrupo, linhasDaTabelaLoteItem, linhasDoQuadroPorLote } from './lotes.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const arqDados = path.join(DIR, 'docs', 'dados.json');
@@ -762,7 +762,9 @@ for (const e of ficam) {
   // acham o seu lote, e nenhum adivinha.
   // (a tabela "LOTE ITEM" com o item numerado dentro do lote, Medianeira/PR, 11/12/2026: ver
   // linhasDaTabelaLoteItem; o numero dentro do lote vai para o indice 10, "Lote 41 · item 1")
-  const daTabela = aMao ? null : linhasDaTabelaLoteItem(todos.map(t => ({ n: t.n, qtd: +t.x[2] || 0, unit: +t.x[4] || 0 })), texto);
+  // (e o quadro "Lote 7 Item Nome do produto/serviço" de Imbau/PR: ver linhasDoQuadroPorLote, 29/12/2026)
+  const colunas = todos.map(t => ({ n: t.n, qtd: +t.x[2] || 0, unit: +t.x[4] || 0 }));
+  const daTabela = aMao ? null : linhasDaTabelaLoteItem(colunas, texto) || linhasDoQuadroPorLote(colunas, texto);
   const lote = aMao || (daTabela && new Map(daTabela.map(l => [l.n, l.lote]))) || lotesPeloRotulo(todos) || lotesPelosTotais(todos, totaisPorLote(texto))
     || lotesPelaColunaDoLote(todos, texto) || lotesPelaLinhaComLote(todos, texto)
     || lotesPorFaixa(todos, texto) || lotesPorSecao(todos, texto) || lotesPelaTabelaDeGrupo(todos, texto)

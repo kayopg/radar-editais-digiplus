@@ -3,7 +3,15 @@
 // Uso: node testa-lotes.mjs   (sai com codigo 1 se algum caso falhar)
 import { lotesPelaTabelaDeGrupo, vendaPorLote, lotesPeloRotulo, lotesPelaColunaDoLote, lotesPelaLinhaComLote, lotesPorFaixa, lotesPorSecao,
   totaisPorLote, lotesPelosTotais, lotesLoteUnico, lotesPelaTabelaLoteItem, lotesPeloTextoDoItem, lotesPorFaixaDeItens, lotesPorSecaoComItem,
-  lotesPelaLinhaLoteNome, lotesUmItemPorLote, lotesPelaTabelaLoteItemNome, lotesPeloCabecalhoDoGrupo, lotesPelaColunaSoDoLote, lotesPelaTabelaLoteItemRecomeca } from './lotes.mjs';
+  lotesPelaLinhaLoteNome, lotesUmItemPorLote, lotesPelaTabelaLoteItemNome, lotesPeloCabecalhoDoGrupo, lotesPelaColunaSoDoLote, lotesPelaTabelaLoteItemRecomeca, linhasDoQuadroPorLote } from './lotes.mjs';
+
+// o quadro por lote de Imbau/PR (pregao 111/2026, 29/12/2026): o lote 1 com dois itens, os outros com um, e
+// o cabecalho do lote 3 atravessando a folha
+const IMBAU = 'LOTES Lote 1 Item Nome do produto/serviço Quantidade Unidade Preço máximo Preço máximo total 1 Prato de bolo com pé em porcelana 15,00 UN 134,97 2.024,55 '
+  + '2 Prato para sobremesa de porcelana 200,00 UN 14,08 2.816,00 Lote 2 Item Nome do produto/serviço Quantidade Unidade Preço máximo Preço máximo total 1 Travessa melamina oval 50,00 UN 42,49 2.124,50 '
+  + 'Lote 3 RUA FRANCISCO SIQUEIRA KORTZ, 471 – BAIRRO SÃO CRISTÓVÃO CEP: 84250-000 DEPARTAMENTO DE COMPRAS E LICITAÇÃO Item Nome do produto/serviço Quantidade Unidade Preço máximo Preço máximo total '
+  + '1 Processador de alimentos potência 1700W 10,00 UN 479,22 4.792,20';
+const doQuadro = l => l && new Map(l.map(x => [x.n, x.lote]));
 
 // a tabela "LOTE ITEM" de Medianeira/PR (pregao 54/2026, 11/12/2026), com o item numerado dentro do
 // lote e a celula do item 3 atravessando a folha (as colunas no meio, a continuacao depois)
@@ -113,6 +121,8 @@ const CASOS = [
   ['"nao havera agrupamento dos itens em lotes": nao e',vendaPorLote('1.3. do agrupamento de itens em lotes nao havera agrupamento dos itens em lotes, sendo adotado') ? 'sim' : null, null],
   ['tabela "LOTE ITEM" com o item numerado dentro do lote (Medianeira)', lotesPelaTabelaLoteItemRecomeca(comPreco([2, 1789.67], [1, 2479.82], [6, 2603.5], [1, 1095.48]), MEDIANEIRA), '1:1 2:1 3:2 4:3'],
   ['a mesma tabela com um preco que nao confere recusa', lotesPelaTabelaLoteItemRecomeca(comPreco([2, 1789.67], [1, 2479.82], [6, 2603.51], [1, 1095.48]), MEDIANEIRA), null],
+  ['quadro "Lote 7 Item Nome do produto/serviço" (Imbau)', doQuadro(linhasDoQuadroPorLote(comPreco([15, 134.97], [200, 14.08], [50, 42.49], [10, 479.22]), IMBAU)), '1:1 2:1 3:2 4:3'],
+  ['o mesmo quadro com um preco que nao confere recusa', doQuadro(linhasDoQuadroPorLote(comPreco([15, 134.97], [200, 14.08], [50, 42.49], [10, 479.23]), IMBAU)), null],
 ];
 
 let erros = 0;

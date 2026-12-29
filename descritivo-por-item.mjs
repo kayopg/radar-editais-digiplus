@@ -19,6 +19,7 @@ import { extraiDescritivo } from './paginas-uteis.mjs';
 import { criaRevisor } from './ortografia.mjs';
 import { arrumaInterrogacao, limpaTextoPncp } from './texto-pncp.mjs';
 import { linhasDaTabelaLoteItem } from './lotes.mjs';
+import { numerosNoEdital } from './numero-no-edital.mjs';
 
 // ----------------------------------------- quando o rotulo ja e o descritivo
 // Ha edital cuja tabela e so lista de preco, sem especificacao nenhuma: em
@@ -8590,6 +8591,12 @@ function etapasFinais(e, v, secoes) {
         .exec(plano.slice(Math.max(0, k - 70), k));
       if (m && +m[1] !== +it[0]) it[10] = +m[1];
     }
+  }
+  // e o edital inteiro numerado diferente do PNCP, pela ordem dos numeros colados nos nomes (Bage/RS,
+  // edital 117; usuario, 29/12/2026: "a ordem dos itens esta errada"): ver numero-no-edital.mjs
+  if (!v.itens.some(it => it[7])) {
+    const nums = numerosNoEdital(v.itens.filter(it => it[6] && !it[9]).map(it => ({ n: +it[0], qtd: +it[2], texto: it[6] })), secoes);
+    for (const it of v.itens) if (nums.has(+it[0]) && !it[10]) { while (it.length < 10) it.push(null); it[10] = nums.get(+it[0]); }
   }
   // e o numero no edital anotado a mao ("noEdital" no descritivos-manuais.json), quando o termo
   // numera diferente do PNCP sem o codigo do catalogo na linha: Urânia/SP (edital 34) poe o

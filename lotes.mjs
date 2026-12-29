@@ -620,6 +620,37 @@ export function linhasDaTabelaLoteItem(itens, texto) {
     return { n: a.n, lote: a.lote, item: a.item, texto: corpo };
   });
 }
+// O QUADRO POR LOTE DO SISTEMA DAS PREFEITURAS DO PARANA: "Lote 7 Item Nome do produto/serviço Quantidade
+// Unidade Preço máximo Preço máximo total 1 Processador de alimentos... 10,00 UN 479,22 4.792,20 Lote 8
+// Item Nome..." (Imbau/PR, pregao 111/2026, 29/12/2026: 65 lotes para 68 itens, so o primeiro, das loucas
+// de porcelana, com mais de um; o radar mostrava os 68 itens como se fossem um lote so). Cada item do
+// PNCP, na ordem, acha as colunas dele — a quantidade, a unidade, o preco e o total —, e o lote e o do
+// ultimo cabecalho antes delas. So vale com todos os itens achados, os lotes de 1 em 1 e dois ou mais.
+// itens e retorno: como em linhasDaTabelaLoteItem, sem o texto da linha.
+export function linhasDoQuadroPorLote(itens, texto) {
+  const t = String(texto || '').replace(/\s+/g, ' ');
+  // (o cabecalho que atravessa a folha traz o timbre no meio: "Lote 13 RUA FRANCISCO... Item Nome")
+  const cabs = [...t.matchAll(/\bLote\s+0*(\d{1,3})\s+(?:(?!\bLote\s+\d).){0,260}?Item\s+Nome\s+do\s+produto/g)].map(m => ({ lote: +m[1], i: m.index }));
+  if (cabs.length < 2 || itens.length < 2) return null;
+  // (o quadro repetido no termo de referencia: fica o primeiro, ate o numero do lote recomecar)
+  const fimQuadro = cabs.findIndex((c, k) => k && c.lote <= cabs[k - 1].lote);
+  const quadro = fimQuadro < 0 ? cabs : cabs.slice(0, fimQuadro);
+  if (quadro.length < 2 || quadro.some((c, k) => c.lote !== k + 1)) return null;
+  let pos = quadro[0].i;
+  const achadas = [], noLote = {};
+  for (const x of itens) {
+    if (!(x.qtd > 0) || !(x.unit > 0)) return null;
+    const re = new RegExp('\\s' + brL(x.qtd) + '\\s+[A-Za-zÀ-ú.]{1,12}\\s+(?:R\\$\\s*)?' + brL(x.unit) + '\\s+(?:R\\$\\s*)?' + brL(Math.round(x.qtd * x.unit * 100) / 100) + '(?![\\d,])', 'g');
+    re.lastIndex = pos;
+    const c = re.exec(t);
+    if (!c) return null;
+    const lote = quadro.filter(q => q.i < c.index).pop().lote;
+    noLote[lote] = (noLote[lote] || 0) + 1;
+    achadas.push({ n: x.n, lote, item: noLote[lote] });
+    pos = c.index + c[0].length;
+  }
+  return Object.keys(noLote).length === quadro.length ? achadas : null;
+}
 // e so o lote de cada item, como os outros detectores: Map(n -> lote) ou null
 export function lotesPelaTabelaLoteItemRecomeca(itens, texto) {
   const l = linhasDaTabelaLoteItem(itens, texto);
