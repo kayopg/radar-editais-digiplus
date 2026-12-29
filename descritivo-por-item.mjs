@@ -4387,7 +4387,9 @@ function linhaPeloNumero(plano, it, timbres, n, vizinho) {
       // o numero do item seguinte abrindo a linha dele
       const depois = plano.slice(mp.index + mp[0].length, mp.index + mp[0].length + 8000)
         .replace(/^(?:\s+(?:R\s?\$\s*:?\s*)?\d{1,3}(?:\.?\d{3})*,\d{2,4})*/, '');
-      const prox = [...depois.matchAll(new RegExp('(?:^|\\s)0*' + (n + 1) + '[.)]?\\s+', 'g'))]
+      // (o item seguinte sem codigo de catalogo traz um traco no lugar: "...PROCEL, faixa de
+      // classificação “A” ... 01 ano. 6 - EXCLUSIVA ME/EPP - Ar-Condicionado Portátil", Canoas/RS)
+      const prox = [...depois.matchAll(new RegExp('(?:^|\\s)0*' + (n + 1) + '[.)]?\\s+(?:[-–]\\s+(?=EXCLUSIV|AMPLA\\s|COTA\\s))?', 'g'))]
         .find(m => ABRE_QUALQUER.test(depois.slice(m.index + m[0].length)));
       if (prox) {
         // (limpa como celula: sai o cabecalho da AGU e o "3 de 21" da folha, e o
@@ -4414,7 +4416,7 @@ function linhaPeloNumero(plano, it, timbres, n, vizinho) {
         // edital (rodapeDaPagina).
         const cauda = rodapeDaPagina(plano);
         if (!cont && cauda && !/[.;:!?)]\s*$/.test(cru)) {
-          const r = bruto.replace(/^\s*(?:EXCLUSIV[OA]|DESEMPATE|AMPLA(?:\s+CONCORR[ÊE]NCIA)?|COTA\s+(?:PRINCIPAL|RESERVADA))\b\s*/i, '');
+          const r = bruto.replace(/^\s*(?:EXCLUSIV[OA]|DESEMPATE|AMPLA(?:\s+CONCORR[ÊE]NCIA)?|COTA\s+(?:PRINCIPAL|RESERVADA))\b\s*/i, '').trimStart();
           if (r.startsWith(cauda.trim())) {
             const resto = limpaCelula(r.slice(cauda.trim().length)
               .replace(/^\s*(?:pg\.|p[áa]g\.?|P[áa]gina)\s*\d{1,3}(?:\s*(?:de|\/)\s*\d{1,3})?/i, ''), timbres)
@@ -4606,6 +4608,24 @@ let itensDentroDeOutro = 0, avisosPedidos = 0, rotulosNoEdital = 0, linhasDePrec
 // UM EDITAL, sobre o texto que vier: o termo de referencia sozinho ou o edital
 // inteiro (ver o laco logo abaixo). As etapas que olham o edital inteiro e o
 // rotulo do PNCP ficam em etapasFinais(), que roda uma vez so.
+// A PRIMEIRA LETRA DE CADA CELULA SOLTA DO RESTO: o Diario Oficial de Canoas/RS imprime a primeira
+// letra (ou o primeiro algarismo) de cada celula da tabela separada, "I tem C atmat/ Catser Descrição/
+// Especificação U nid. medida Q uant. ... 1 4 58194 EXCLUSIVA ME/EPP - Ar-condicionado Split ... U n 6
+// R $ 1.915,76", e nem a unidade, nem o codigo, nem o preco eram reconhecidos: os itens 1 a 5 do
+// edital 21/2026 saiam com o texto do PNCP (usuario, 29/12/2026: "descritivos faltando"). So junta
+// quando o edital tem tres linhas ou mais fechando em "U n 6 R $ 1.915,76".
+function juntaPrimeiraLetra(txt) {
+  if ((txt.match(/\sU n(?:id|d)?\.?\s+\d{1,6}\s+R \$ ?\d/g) || []).length < 3) return txt;
+  return txt
+    .replace(/(?<![\p{L}\d])R \$(?=\s?\d)/gu, 'R$')
+    .replace(/(?<![\p{L}\d])(U) (n(?:id|d)?\b)/gu, '$1$2')
+    .replace(/(?<![\p{L}\d])(I) (tem\b)/gu, '$1$2')
+    .replace(/(?<![\p{L}\d])(C) (atmat\b)/gu, '$1$2')
+    .replace(/(?<![\p{L}\d])(Q) (uant\b)/gu, '$1$2')
+    .replace(/(?<![\p{L}\d])(V) (alor\b)/gu, '$1$2')
+    .replace(/(?<=\s\d{1,3}\s)(\d) (\d{5})(?=\s+\p{Lu})/gu, '$1$2');
+}
+
 function recortaEdital(e, v, secoes) {
   let secoesPlano = null;
   if (!secoes) { semTexto++; return; }
@@ -8371,8 +8391,8 @@ for (const e of dados.editais) {
   if (SO_EDITAL && !SO_EDITAL.has(e[C.path])) continue;
   const v = base.editais[e[C.path]];
   if (!v || !v.itens) continue;
-  const todas = (v.secoes || []).map(s => s.texto).join('  ');
-  const soTR = (v.secoes || []).filter(s => s.tr).map(s => s.texto).join('  ');
+  const todas = juntaPrimeiraLetra((v.secoes || []).map(s => s.texto).join('  '));
+  const soTR = juntaPrimeiraLetra((v.secoes || []).filter(s => s.tr).map(s => s.texto).join('  '));
   if (TR_PRIMEIRO && soTR && soTR.length < todas.length) {
     const termo = { ...v, itens: JSON.parse(JSON.stringify(v.itens)) };
     recortaEdital(e, v, todas);
