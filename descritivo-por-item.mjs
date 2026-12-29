@@ -4603,7 +4603,7 @@ try { manuais = JSON.parse(fs.readFileSync(path.join(DIR, 'descritivos-manuais.j
 
 const revisaOrtografia = criaRevisor(Object.values(base.editais).flatMap(v => (v.secoes || []).map(s => s.texto)));
 
-let itensDentroDeOutro = 0, avisosPedidos = 0, rotulosNoEdital = 0, linhasDePreco = 0, linhasDoLote = 0, sobrasDeFolha = 0, descricaoDepoisDoPreco = 0, continuacoesDaFolha = 0, seguintesCortados = 0, comTexto = 0, semTexto = 0, itensTotal = 0, itensRicos = 0, doCatalogo = 0, cabecasRecuperadas = 0, linhasTrocadas = 0, habilitacaoTirada = 0, sobrasTiradas = 0, linhasPeloPreco = 0, linhasCompletadas = 0, restosPelaCopia = 0, linhasCurtas = 0, cotasDoPrincipal = 0, lotesInteiros = 0, linhasLoteItem = 0, sobrasDaRevisao = 0, tabelasItemEspecificacao = 0, remissoesTrocadas = 0;
+let itensDentroDeOutro = 0, avisosPedidos = 0, rotulosNoEdital = 0, linhasDePreco = 0, linhasDoLote = 0, sobrasDeFolha = 0, descricaoDepoisDoPreco = 0, continuacoesDaFolha = 0, seguintesCortados = 0, comTexto = 0, semTexto = 0, itensTotal = 0, itensRicos = 0, doCatalogo = 0, cabecasRecuperadas = 0, linhasTrocadas = 0, habilitacaoTirada = 0, sobrasTiradas = 0, linhasPeloPreco = 0, linhasCompletadas = 0, restosPelaCopia = 0, linhasCurtas = 0, cotasDoPrincipal = 0, lotesInteiros = 0, linhasLoteItem = 0, sobrasDaRevisao = 0, tabelasItemEspecificacao = 0, remissoesTrocadas = 0, precosNoMeio = 0;
 
 // UM EDITAL, sobre o texto que vier: o termo de referencia sozinho ou o edital
 // inteiro (ver o laco logo abaixo). As etapas que olham o edital inteiro e o
@@ -4624,6 +4624,112 @@ function juntaPrimeiraLetra(txt) {
     .replace(/(?<![\p{L}\d])(Q) (uant\b)/gu, '$1$2')
     .replace(/(?<![\p{L}\d])(V) (alor\b)/gu, '$1$2')
     .replace(/(?<=\s\d{1,3}\s)(\d) (\d{5})(?=\s+\p{Lu})/gu, '$1$2');
+}
+
+// OS NUMEROS CIFRADOS PELA FONTE: o PDF grava os algarismos da tabela com o codigo deslocado, um
+// deslocamento por folha, e o "R$ 2.226,35" sai "f8 FBFFJ@GI" (+20) e o "17" do item, "EK" (Vale
+// Verde/RS, edital 7/2026, Botucatu/SP 192/2026; revisão de 29/12/2026). O par "R$" repetido nas duas
+// colunas de valor entrega o deslocamento, e os dois valores decifrados tem de ser dinheiro. Com ele se
+// leem a unidade e a quantidade antes do preco e o numero do item que abre a linha.
+const DINHEIRO = /^\d{1,3}(?:\.\d{3})*,\d{2}$/;
+const decifra = (x, k) => [...x].map(c => String.fromCharCode(c.charCodeAt(0) - k)).join('');
+function decifraNumeros(txt) {
+  const precos = [];
+  for (const m of txt.matchAll(/(?<=\s)([!-~])([!-~])\s?([!-~]{4,12})\s+\1\2\s?([!-~]{4,14})(?=\s)/g)) {
+    const k = m[1].charCodeAt(0) - 82;
+    if (!k || k !== m[2].charCodeAt(0) - 36) continue;
+    const a = decifra(m[3], k), b = decifra(m[4], k);
+    if (DINHEIRO.test(a) && DINHEIRO.test(b)) precos.push({ i: m.index, f: m.index + m[0].length, k, t: 'R$ ' + a + ' R$ ' + b });
+  }
+  if (precos.length < 2) return txt;
+  let out = '', de = 0, ultimo = 0;
+  for (const p of precos) {
+    let trecho = txt.slice(de, p.i);
+    // a unidade e a quantidade coladas no preco
+    trecho = trecho.replace(/(?<=\s)([!-~]{1,6})\s+([!-~]{1,6})\s*$/, (m, u, q) => {
+      const du = decifra(u, p.k), dq = decifra(q, p.k);
+      const q2 = /^\d{1,6}$/.test(q) ? q : /^\d{1,6}$/.test(dq) ? dq : null;
+      return q2 === null ? m : (/^(?:UN|UND|UNID|PC|CX|KIT|PCT|PAR|JG|CJ)\.?$/.test(du) ? du : u) + ' ' + q2 + ' ';
+    });
+    // o numero do item, na frente do nome: o seguinte ao ultimo, ou o primeiro logo depois do preco de cima
+    for (const c of trecho.matchAll(/(?<=^\s*|\s)([!-~]{1,3})(?=\s+\p{Lu}[\p{Lu}\p{Ll}])/gu)) {
+      const d = decifra(c[1], p.k);
+      if (/^\d{1,3}$/.test(c[1]) || !/^\d{1,3}$/.test(d)) continue;
+      if (ultimo ? +d !== ultimo + 1 : !/(?:^|[.;)\d])\s*$/.test(trecho.slice(0, c.index))) continue;
+      trecho = trecho.slice(0, c.index) + d + trecho.slice(c.index + c[1].length);
+      ultimo = +d;
+      break;
+    }
+    out += trecho + p.t;
+    de = p.f;
+  }
+  return out + txt.slice(de);
+}
+const arrumaTexto = txt => juntaPrimeiraLetra(decifraNumeros(txt));
+
+// A TABELA COM QUANTIDADE, UNIDADE E CODIGO NA FRENTE e o preco no meio da celula partida pela folha:
+// "Exclusivo ME/EPP 20 1,000 UN 94040278277 Forno Turbo Elétrico ... termostato para controle de
+// 2.526,2000 2.526,20 licitacao@pmcm.pr.gov.br 45 temperatura e função de temporizador..." (Cruz
+// Machado/PR, edital 72/2026; revisão de 29/12/2026: o recorte parava no preco, pegava a lista curta do
+// objeto ou deixava o codigo na frente). Vale quando as linhas seguem a numeracao e a quantidade do PNCP
+// em 90% dos itens, e cada texto so com o preco do item dentro da linha dele.
+function linhasComQtdECodigo(plano, itens) {
+  const out = {};
+  const porN = new Map(itens.map(x => [+x[0], x]));
+  const ms = [...plano.matchAll(/(?<=\s)(\d{1,3}) (\d{1,6}),0{2,4} (?:[A-ZÇ]{1,8}) (\d{5,12}) (?=\S)/g)].filter(m => porN.has(+m[1]) && +porN.get(+m[1])[2] === +m[2]);
+  const seq = [];
+  for (const m of ms) if (!seq.length || +m[1] === +seq[seq.length - 1][1] + 1) seq.push(m);
+  if (seq.length < 5 || seq.length < itens.length * 0.9) return out;
+  seq.forEach((m, k) => {
+    const it = porN.get(+m[1]);
+    let t = plano.slice(m.index + m[0].length, seq[k + 1] ? seq[k + 1].index : m.index + m[0].length + 6000);
+    const [int, cent] = (+it[4]).toFixed(2).split('.');
+    const p = new RegExp('\\s' + int.replace(/\B(?=(\d{3})+(?!\d))/g, '\\.?') + ',' + cent + '(?:\\d{2})?\\s+\\d{1,3}(?:\\.\\d{3})*,\\d{2}(?!\\d)').exec(t);
+    if (!p) return;
+    // (a ultima linha nao tem a seguinte para fechar: vale so ate o preco)
+    t = seq[k + 1] ? t.slice(0, p.index) + ' ' + t.slice(p.index + p[0].length) : t.slice(0, p.index);
+    t = t.replace(/\s*\S+@\S+\.br\s+\d{1,3}(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim()
+      .replace(/\s*(?:Exclusivo\s+ME\s*\/\s*EPP|Ampla\s+Concorr[êe]ncia|Cota\s+(?:Principal|Reservada)[^.;]{0,20})\s*$/i, '').trim();
+    // "nome - nome e a especificacao": fica a segunda
+    for (const h of t.matchAll(/ - /g)) {
+      const a = soLetras(t.slice(0, h.index)), b = t.slice(h.index + 3);
+      if (a.length >= 8 && soLetras(b).startsWith(a)) { t = b; break; }
+    }
+    if (t.length >= 12 && t.length < 6000) out[it[0]] = t.charAt(0).toUpperCase() + t.slice(1);
+  });
+  return out;
+}
+
+// A TABELA NUMERADA POR GRUPO, "1.4 GELADEIRA DUPLEX, 220 V ... 481682 Unidade 1 R$ 2.809,44 R$ 2.809,44
+// 1.5 ... 2.1 FREEZER INDUSTRIAL" (modelo da USP; São Carlos/SP, edital 12/2026, pregão 19/2026 da
+// PUSP-SC; revisão de 29/12/2026): o numero nao e o do PNCP, que segue corrido, e o recorte trocava o
+// texto pelo vizinho ou ficava com o do PNCP. Vale com uma linha por item, na ordem, cada uma com o
+// codigo, a quantidade e o preco do item de mesma posicao.
+function linhasPorGrupo(plano, itens) {
+  const cab = /Item\s+Especifica[çc][ãa]o\s+CATMAT\s+Unidade[^.;]{0,80}?Valor\s+Total\s+(?=1\.1\s)/i.exec(plano);
+  if (!cab) return {};
+  const base = plano.slice(cab.index + cab[0].length);
+  const seq = [];
+  for (const m of base.matchAll(/(?:^|\s)(\d{1,2})\.(\d{1,2})\s+(?=\p{Lu}{3,})/gu)) {
+    const u = seq[seq.length - 1], g = +m[1], n = +m[2];
+    if (!u ? g === 1 && n === 1 : (g === u.g && n === u.n + 1) || (g === u.g + 1 && n === 1)) seq.push({ g, n, i: m.index, f: m.index + m[0].length });
+    if (seq.length === itens.length) break;
+  }
+  const ord = [...itens].sort((a, b) => a[0] - b[0]);
+  if (seq.length !== ord.length || seq.length < 2) return {};
+  const out = {};
+  for (let k = 0; k < seq.length; k++) {
+    const it = ord[k];
+    let t = base.slice(seq[k].f, seq[k + 1] ? seq[k + 1].i : seq[k].f + 6000);
+    const preco = (+it[4]).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '\\.?');
+    const p = new RegExp('\\s\\d{4,6}\\s+\\p{L}+\\.?\\s+0*' + Math.round(+it[2]) + '\\s+R\\$\\s*' + preco + '\\s+R\\$\\s*[\\d.]+,\\d{2}', 'u').exec(t);
+    if (!p) return {};
+    let resto = t.slice(p.index + p[0].length).replace(/\s*VALOR TOTAL DO GRUPO[\s\S]*$/i, '')
+      .replace(/\s*Documento assinado digitalmente - Por favor[\s\S]{0,420}?Lei n[ºo°] 14\.133, de 2021/g, ' ');
+    if (!seq[k + 1]) resto = '';
+    out[it[0]] = (t.slice(0, p.index) + ' ' + resto).replace(/\s+/g, ' ').trim();
+  }
+  return out;
 }
 
 function recortaEdital(e, v, secoes) {
@@ -8131,6 +8237,18 @@ function etapasFinais(e, v, secoes) {
       }
     }
   }
+  // As tabelas com o preco no meio da celula (ver linhasComQtdECodigo e linhasPorGrupo)
+  for (const linhas of [linhasComQtdECodigo(planoCorrido, v.itens), linhasPorGrupo(planoCorrido, v.itens)]) {
+    for (const it of v.itens) {
+      if (!linhas[it[0]]) continue;
+      if (timbresDaqui === null) timbresDaqui = timbresDoEdital(String(secoes || ''));
+      const t = revisaOrtografia(juntaPartidas(tiraTimbre(linhas[it[0]], timbresDaqui), planoCorrido));
+      if (it[6] === t) continue;
+      rastroFinal(e, it, 'antes da tabela com o preco no meio');
+      it[6] = t; it.length = Math.min(it.length, 9);
+      precosNoMeio++;
+    }
+  }
   // A REMISSAO AO TERMO NO LUGAR DA ESPECIFICACAO: "Frigobar A especificação detalhada constará no
   // subitem 3.2 deste Termo." (Ribeirão Preto/SP, pregão 189/2026, 28/12/2026; usuario: "os descritivos
   // estao no edital"). O termo descreve o item numa linha "9 Refrigerador compacto tipo frigobar...
@@ -8173,6 +8291,8 @@ function etapasFinais(e, v, secoes) {
   // seguinte depois do ponto ("... 12 meses. 02", Três de Maio/RS).
   {
     const DEPOIS_DO_PONTO = '(?<=[.;)])';
+    const cru = (v.secoes || []).map(x => x.texto).join('  ');
+    const temCifra = decifraNumeros(cru) !== cru;
     const SOBRAS_NO_FIM = [
       new RegExp(DEPOIS_DO_PONTO + '\\s+TOTAL(?:\\s+Lote:?\\s*\\d{1,3}\\s*-\\s*Lote(?:\\s*\\d{1,3})?)?\\s*$'),
       /\s+Total\s+Geral\s*$/,
@@ -8184,6 +8304,13 @@ function etapasFinais(e, v, secoes) {
       new RegExp(DEPOIS_DO_PONTO + '\\s+LOTE\\s+\\d{1,3}\\s*(?:[-–]\\s*)?[A-ZÀ-Ú]{2,12}\\s*$'),
       new RegExp(DEPOIS_DO_PONTO + '\\s+\\d{1,3}\\s+\\d{1,3}\\s+(?:KIT|UN|UND|UNID)\\.?\\s*$'),
       new RegExp(DEPOIS_DO_PONTO + '\\s+ETP\\s*$'),
+      // (revisão de 29/12/2026)
+      /\s+(?:(?:COMPRAS\s+)?(?:PREFEITURA|SETOR|SECRETARIA|DEPARTAMENTO)\s[A-ZÀ-Ú\s]{5,200})?Item\s+Descri[çc][ãa]o\s*(?:\/\s*Especifica[çc][ãa]o)?\s+Und\.?\s+Qtd\.?\s+Valor\s+Unit[\s\S]{0,40}$/,
+      /\s+(?:UN|UND|UNID)\.?\s+\d{1,4}\s+[A-Z]{2}\s+de\s+[A-Z]{2}\s*$/,
+      /\s*[–-]\s*CATMAT\/CATSERV:?\s*$/,
+      /(?<=\.)\s+CATMAT\s+BR\s*$/,
+      /\s+\d{1,3}\s+O\s+c[óo]digo\s+se\s+refere\s+ao\s+produto:?\s*$/,
+      /\s+\d{1,3}\.\s+\p{Lu}[^.;]{4,80}\s+com\s+as\s+seguintes\s+especifica[çc][õo]es\s+m[íi]nimas:?\s*$/u,
       new RegExp(DEPOIS_DO_PONTO + '\\s+0?\\d{1,2}\\s*$'),
       new RegExp(DEPOIS_DO_PONTO + '\\s+(?:UN|UND|UNID|UNIDADE)\\.?\\s+\\d{1,4}\\s*$'),
     ];
@@ -8191,6 +8318,12 @@ function etapasFinais(e, v, secoes) {
       [/\s*(?:\d\)\s+)?Altera-se\s+a\s+data\s+d[ae]\s+Sess[ãa]o[\s\S]*$/i, ''],
       [/\s*Whatsapp\s*[–-]\s*Entre\s+no\s+grupo\s+de\s+avisos[\s\S]*?(?:^|\s)[àa]s\s+\d{1,2}[:h]\d{2}(?!\d)/gi, ' '],
       [new RegExp(DEPOIS_DO_PONTO + '\\s+A\\s+proponente\\s+declara[\\s\\S]*$', 'i'), ''],
+      // (revisão de 29/12/2026: o fim do modelo de proposta, o relatorio por municipio, o termo que
+      // comeca depois da ultima linha do Anexo I e a lista do estudo tecnico, "... 12 UNID. 65. Travessa")
+      [new RegExp(DEPOIS_DO_PONTO + '\\s+(?:TOTAL\\s+GERAL\\s[\\s\\S]{0,60}?)?\\d{1,2}\\.\\s+O\\s+prazo\\s+de\\s+validade\\s+da\\s+(?:presente\\s+)?proposta[\\s\\S]*$', 'i'), ''],
+      [new RegExp(DEPOIS_DO_PONTO + '\\s+(?:(?:Unidade|UN)\\s[\\d.,/:\\s]{5,60})?Descri[çc][ãa]o:[\\s\\S]{0,160}?Relat[óo]rio\\s+Itens\\s+Programados[\\s\\S]*$'), ''],
+      [new RegExp(DEPOIS_DO_PONTO + '\\s+Preg[ãa]o\\s+Lei\\s+14\\.133[\\s\\S]*?TERMO\\s+DE\\s+REFER[ÊE]NCIA[\\s\\S]*$'), ''],
+      [new RegExp(DEPOIS_DO_PONTO + '\\s+\\d{1,5}\\s+UNID\\.\\s+\\d{1,3}\\.\\s+\\p{Lu}[\\s\\S]*$', 'u'), ''],
       [new RegExp(DEPOIS_DO_PONTO + '\\s+\\d{1,2}\\.\\d{1,2}\\.?\\s+(?:Não será utilizada|Os bens objeto|O objeto desta contrata|A forma de contrata|O prazo de vig[êe]ncia|O contrato oferece)[\\s\\S]*$'), ''],
     ];
     for (const it of v.itens) {
@@ -8209,6 +8342,19 @@ function etapasFinais(e, v, secoes) {
         for (const re of SOBRAS_NO_FIM) t = t.replace(re, '');
         if (t === antes) break;
       }
+      // (o numero do item seguinte numa folha cifrada sem preco que entregue o deslocamento: "...demais
+      // estabelecimentos coletivos. OS", o 04 de Vale Verde/RS)
+      if (temCifra) t = t.replace(/(?<=[.;)])\s+[A-Z]{2}\s*$/, '');
+      // A MEDIDA QUE PERDEU O NUMERO para as colunas de preco da virada de folha: "51 dB(A) na unidade
+      // interna e UN 20 R$ 2.753,00 R$ 55.060,00 62 dB(A) na unidade externa" saia "interna e dB(A) na
+      // unidade externa" (Vale Verde/RS, item 27, 29/12/2026). O numero so volta quando o edital traz a
+      // mesma frase com ele, e nunca sem ele.
+      t = t.replace(/(?<=\p{L}\s)(dB|BTUs?|litros|cm|mm|kg|Hz|rpm)(?![\p{L}\d])/gu, (m, un, i) => {
+        const antes = t.slice(0, i).trim().split(/\s+/).slice(-4).join(' ');
+        if (antes.length < 12 || planoCorrido.includes(antes + ' ' + un)) return m;
+        const n = new RegExp(antes.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' (\\d{1,5}(?:[.,]\\d{1,3})?) ' + un + '(?![\\p{L}\\d])', 'u').exec(planoCorrido);
+        return n ? n[1] + ' ' + m : m;
+      });
       t = t.replace(/\s+/g, ' ').trim();
       if (t !== it[6] && t.length >= 20) { rastroFinal(e, it, 'antes das sobras da revisao'); it[6] = t; sobrasDaRevisao++; }
     }
@@ -8391,8 +8537,8 @@ for (const e of dados.editais) {
   if (SO_EDITAL && !SO_EDITAL.has(e[C.path])) continue;
   const v = base.editais[e[C.path]];
   if (!v || !v.itens) continue;
-  const todas = juntaPrimeiraLetra((v.secoes || []).map(s => s.texto).join('  '));
-  const soTR = juntaPrimeiraLetra((v.secoes || []).filter(s => s.tr).map(s => s.texto).join('  '));
+  const todas = arrumaTexto((v.secoes || []).map(s => s.texto).join('  '));
+  const soTR = arrumaTexto((v.secoes || []).filter(s => s.tr).map(s => s.texto).join('  '));
   if (TR_PRIMEIRO && soTR && soTR.length < todas.length) {
     const termo = { ...v, itens: JSON.parse(JSON.stringify(v.itens)) };
     recortaEdital(e, v, todas);
@@ -8419,6 +8565,7 @@ console.log(`${lotesInteiros} item(ns) do PNCP que sao o lote inteiro, com a tab
 console.log(`${linhasLoteItem} item(ns) com a linha da tabela "LOTE ITEM" numerada dentro do lote`);
 console.log(`${sobrasDaRevisao} descritivo(s) sem as sobras do fim achadas na revisao de 11/12`);
 console.log(`${tabelasItemEspecificacao} item(ns) pela tabela "ITEM ESPECIFICAÇÃO" de duas colunas`);
+console.log(`${precosNoMeio} item(ns) pelas tabelas com o preco no meio da celula (codigo na frente, numeracao por grupo)`);
 console.log(`${remissoesTrocadas} item(ns) com a linha do termo no lugar da remissao ("A especificação detalhada constará...")`);
 console.log(`${avisosPedidos} item(ns) com o aviso de conferir no termo de referencia a pedido (descritivos-manuais.json, "avisos")`);
 console.log(`termo de referencia primeiro: ${doTermo} item(ns) com o texto do termo, ${doResto} com o de todos os arquivos`);
