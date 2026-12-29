@@ -347,11 +347,16 @@ const esc = s => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 const PECA_APOS_A_CLASSE = /^\s*-\s*(defletor|difusor)|^\s+(\d{2,3}\/\s?(?:[a-z]\d{3,6}|\d{6}))(?![a-z\d])/;
 
 // posicaoDoTermo(d) -> { c, i } do primeiro termo de categoria, ou null
+// (a secadora de ROUPAS que fica no chao nao e maquina de lavar piso: "SECADORA DE ROUPAS AUTOMÁTICA DE
+// PISO, COM CAPACIDADE NOMINAL MÍNIMA DE 10KG", Porto Alegre/RS, edital 512, item 2, 29/12/2026 — o veto
+// "automatica de piso" a tirava do radar assim que o descritivo vinha inteiro)
+export const semRoupaDePiso = d => String(d || '').replace(/(\broupas?,? automaticas?) de piso\b/g, '$1');
 export function criaVetoItem({ VETO_ITEM, VETO_SO_NA_FRENTE, VETO_FORA_DE = {}, RE_VAN, posicaoDoTermo }) {
   const naFrente = new Set(VETO_SO_NA_FRENTE);
   const lista = VETO_ITEM.map(v => [v, !FRONTEIRA.has(v) ? null
     : new RegExp('(?:^|[^a-z])' + esc(v) + (FRONTEIRA.get(v) === 'palavra' ? '(?![a-z])' : ''))]);
-  return (d, cat) => {
+  return (texto, cat) => {
+    const d = semRoupaDePiso(texto);
     const p = posicaoDoTermo(d);
     const produto = (p || { i: 0 }).i;
     if (p && p.t) { const m = PECA_APOS_A_CLASSE.exec(d.slice(p.i + p.t.length)); if (m) return m[1] || m[2]; }

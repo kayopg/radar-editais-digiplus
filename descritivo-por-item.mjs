@@ -8133,6 +8133,65 @@ function loteInteiroDoItem(it, plano, timbres) {
   return '';
 }
 const rastroFinal = (e, it, etapa) => { if (process.env.DEPURA_ITEM === e[C.path] + '#' + it[0]) console.error('RASTRO', etapa + ':', String(it[6]).slice(-140)); };
+// O QUE A LEITURA INTEIRA DA LISTA ACHOU (29/12/2026; usuario: "tem muitos editais com esses erros de
+// descritivos... Confira edital por edital"). Cada regra so age com prova no proprio edital.
+//
+// Em quantos editais do dia cada palavra aparece, e cada palavra com hifen (para a quebra de linha
+// que o orgao colou com o hifen dentro: "PORTU-GUÊS", "LIGA-DO", "COR-TE", Botucatu/SP, 192;
+// "compac-to", Passo Fundo/RS, 133).
+let vocabularioDoDia = null;
+const semAcentoMin = x => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function palavrasDoDia() {
+  if (vocabularioDoDia) return vocabularioDoDia;
+  const juntas = new Map(), comHifen = new Map();
+  for (const x of Object.values(base.editais)) {
+    const t = semAcentoMin((x.secoes || []).map(s => s.texto).join(' '));
+    for (const w of new Set(t.match(/(?<![a-z-])[a-z]{4,}(?![a-z-])/g) || [])) juntas.set(w, (juntas.get(w) || 0) + 1);
+    for (const w of new Set(t.match(/(?<![a-z-])[a-z]{2,}-[a-z]{2,}(?![a-z-])/g) || [])) comHifen.set(w, (comHifen.get(w) || 0) + 1);
+  }
+  return (vocabularioDoDia = { juntas, comHifen });
+}
+const PREFIXO_QUE_FICA = /^(?:anti|auto|micro|mini|semi|multi|ultra|super|sub|pre|pos|pro|contra|infra|inter|extra|intra|eletro|termo|hidro|foto|tele|bio|porta|guarda|nao|bem|mal|recem|ex|vice|co|re|bi|tri|hi)$/;
+const PRONOME_NO_FIM = /^(?:se|lo|la|los|las|lhe|lhes|me|nos|no|na|nas)$/;
+function daLeituraInteira(t, it, plano) {
+  t = t.replace(/(?<![\p{L}-])(\p{L}{2,})-(\p{L}{2,})(?![\p{L}-])/gu, (m, a, b) => {
+    const x = semAcentoMin(a), y = semAcentoMin(b);
+    if (PREFIXO_QUE_FICA.test(x) || PRONOME_NO_FIM.test(y)) return m;
+    const { juntas, comHifen } = palavrasDoDia();
+    return (juntas.get(x + y) || 0) >= 3 && (comHifen.get(x + '-' + y) || 0) <= 1 ? a + b : m;
+  });
+  // o hifen partido na virada de linha: "R- 410A", "(R- 22)" (Capitão Leônidas Marques/PR), "PRÉ- PINTADO" (Cruz Machado/PR)
+  t = t.replace(/(?<![\p{L}\d-])R- (?=\d{2,3}[A-Za-z]?(?![\p{L}\d]))/gu, 'R-')
+    .replace(/(?<![\p{L}\d-])(PR[ÉE]|HI|ANTI|SEMI|AUTO|MICRO|MULTI)- (?=\p{L}{3})/giu, '$1-');
+  // o numero da pagina do manual que o orgao copiou para dentro da celula, na lista de marcadores "o":
+  // "AISI 304. 70 o O equipamento...", "conforme demanda. 156 o Cordão de alimentação", "Equipamentos. 69
+  // Dimensões e tolerância:" (o caderno do Proinfância em Cruz Machado/PR, 72)
+  if ((t.match(/\so\s\p{Lu}/gu) || []).length >= 3)
+    t = t.replace(/(?<=[.;:)])\s+\d{2,3}\s+(?=o\s\p{Lu}|(?:Dimens|DIMENS|Caracter|CARACTER|Mat[ée]ria|MAT[ÉE]RIA)\p{L}+)/gu, ' ');
+  // A LISTA NUMERADA DE REQUISITOS QUE PARA NO MEIO: "7.2.1.6. Alimentação ... ou "127 V"." com o edital
+  // seguindo em "7.2.1.7. No mínimo 3 velocidades de ventilação. 7.2.1.8. Dotado de rodízios..." ate o
+  // 7.2.1.14 (Campinas/SP, Fumec, 17/2026). O texto tem de trazer dois numeros seguidos da mesma serie, e
+  // o que entra e so a mesma serie, sem pular numero.
+  const nums = [...t.matchAll(/(?<![\d.])((?:\d{1,2}\.){2,4})(\d{1,2})\.?\s+(?=\p{Lu})/gu)];
+  const ult = nums[nums.length - 1], pen = nums[nums.length - 2];
+  if (ult && pen && ult[1] === pen[1] && +ult[2] === +pen[2] + 1) {
+    const i = plano.indexOf(t.slice(-60)), serie = ult[1].replace(/\./g, '\\.');
+    if (i >= 0) {
+      let resto = plano.slice(i + Math.min(60, t.length), i + 6000), n = +ult[2] + 1;
+      for (;;) {
+        const m = new RegExp('^\\s*' + serie + n + '\\.?\\s+\\p{Lu}[^]*?(?=\\s\\d{1,2}(?:\\.\\d{1,2}){1,4}\\.?\\s+\\p{Lu}|$)', 'u').exec(resto);
+        if (!m || m[0].length > 900 || t.length + m[0].length > 5000) break;
+        t += ' ' + m[0].trim(); resto = resto.slice(m[0].length); n++;
+      }
+    }
+  }
+  // O NOME DO PRODUTO QUE FICOU COM O CARIMBO DA COTA: "8 AMPLA CONCORRÊNCIA VENTILADOR DE PAREDE
+  // Características gerais: Ventilador de parede silencioso..." saia sem o nome (Astorga/PR, 9/2027, item 8)
+  const cab = new RegExp('(?:^|\\s)0*' + it[0] + '\\s+(?:AMPLA CONCORR[ÊE]NCIA|COTA (?:RESERVADA|PRINCIPAL)|EXCLUSIV[OA] (?:PARA )?ME/?\\s?EPP)\\s+(\\p{Lu}[\\p{Lu}\\d ,/.-]{4,70}\\s+Caracter[íi]sticas(?: gerais)?:)\\s+'
+    + t.slice(0, 60).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'), 'u').exec(plano);
+  if (cab) t = cab[1].replace(/\s+/g, ' ') + ' ' + t;
+  return t;
+}
 function etapasFinais(e, v, secoes) {
   // E, por fim, o item que o edital nao especifica em lugar nenhum: se o
   // proprio rotulo ja serve, ele vira o descritivo — marcado no indice 9, para
@@ -8240,7 +8299,8 @@ function etapasFinais(e, v, secoes) {
   // As tabelas com o preco no meio da celula (ver linhasComQtdECodigo e linhasPorGrupo)
   for (const linhas of [linhasComQtdECodigo(planoCorrido, v.itens), linhasPorGrupo(planoCorrido, v.itens)]) {
     for (const it of v.itens) {
-      if (!linhas[it[0]]) continue;
+      // (o transcrito a mao ganha: a geladeira FR1 de Cruz Machado/PR, item 68, 29/12/2026)
+      if (!linhas[it[0]] || ((manuais[e[C.path]] || {}).itens || {})[it[0]]) continue;
       if (timbresDaqui === null) timbresDaqui = timbresDoEdital(String(secoes || ''));
       const t = revisaOrtografia(juntaPartidas(tiraTimbre(linhas[it[0]], timbresDaqui), planoCorrido));
       if (it[6] === t) continue;
@@ -8402,6 +8462,7 @@ function etapasFinais(e, v, secoes) {
         const n = new RegExp(antes.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' (\\d{1,5}(?:[.,]\\d{1,3})?) ' + un + '(?![\\p{L}\\d])', 'u').exec(planoCorrido);
         return n ? n[1] + ' ' + m : m;
       });
+      t = daLeituraInteira(t, it, planoCorrido);
       t = t.replace(/\s+/g, ' ').trim();
       if (t !== it[6] && (t.length >= 20 || (t.length >= 12 && it[6].length - t.length <= 25))) { rastroFinal(e, it, 'antes das sobras da revisao'); it[6] = t; sobrasDaRevisao++; }
     }
@@ -8576,6 +8637,31 @@ function ficaODoTermo(it, doTermo) {
   // (nem a pagina do PNCP impressa e juntada como termo, Balsa Nova/PR, 29/10/2026)
   return !HABILITACAO_NO_TERMO.test(b) && !PAGINA_DO_PNCP.test(b);
 }
+// A RETIFICACAO CURTA, QUE SO TRAZ O QUADRO DE ITENS NOVO. Santiago/RS (pregao 161, 29/12/2026) publicou em
+// 16/12 uma folha que "altera o quadro constante no item 2.1": a condensadora de "descarga horizontal"
+// passou a "horizontal ou vertical" (e os itens 1 e 2, que o radar tinha tirado, voltam a servir) e a
+// certificacao aceita a etiqueta ENCE. O edital original continuava valendo aqui, porque a folha nao cobre
+// o edital inteiro. Ela vem na secao "rt" (descritivos.mjs) e o texto do item passa a ser o dela quando os
+// dois falam do mesmo produto. Do "onde se lê ... leia-se" so vale a segunda parte.
+let retificados = 0;
+const textoDaRetificacao = v => arrumaTexto((v.secoes || []).filter(s => s.rt).map(s => s.texto).join('  ')
+  .replace(/onde\s+(?:se\s+)?l[êe](?:-se)?(?!\p{L})[^]*?(?=(?<!\p{L})(?:l[êe]|leia)-se(?!\p{L}))/giu, ' '));
+function aplicaRetificacao(e, v) {
+  const texto = textoDaRetificacao(v);
+  if (!texto || texto.length < 200) return;
+  const novo = { ...v, secoes: [{ rotulo: 'RETIFICAÇÃO', texto }], itens: JSON.parse(JSON.stringify(v.itens)).map(it => { it[6] = null; return it; }) };
+  recortaEdital(e, novo, texto);
+  const palavras = x => new Set(semAcentoMin(x).match(/[a-z]{4,}|\d{2,}/g) || []);
+  v.itens.forEach((it, i) => {
+    const de = novo.itens[i];
+    if (!de || !de[6] || de[9] || de[6] === it[6] || de[6].length < 40) return;
+    const a = palavras(it[6] || it[1]), b = palavras(de[6]);
+    const comuns = [...a].filter(w => b.has(w)).length;
+    if (a.size < 4 || comuns < a.size * 0.7 || comuns < b.size * 0.6) return;
+    // (e o ponto colado na frase seguinte: "CLASSE A DO PBE/INMETRO.NO MÍNIMO 01 ANO DE GARANTIA")
+    it[6] = de[6].replace(/(?<=\p{Lu}{4})\.(?=\p{Lu}{2,}\s)/gu, '. ').replace(/(?<=[\p{L}\d)])\s*$/u, /\.\s*$/.test(it[6] || '') ? '.' : ''); retificados++;
+  });
+}
 let doTermo = 0, doResto = 0;
 // SO_EDITAL="caminho[,caminho...]" refaz o recorte so desses editais (para depurar;
 // os outros ficam como estao no arquivo)
@@ -8584,7 +8670,8 @@ for (const e of dados.editais) {
   if (SO_EDITAL && !SO_EDITAL.has(e[C.path])) continue;
   const v = base.editais[e[C.path]];
   if (!v || !v.itens) continue;
-  const todas = arrumaTexto((v.secoes || []).map(s => s.texto).join('  '));
+  // (a secao da retificacao, "rt", fica de fora do texto corrido e e lida depois: ver aplicaRetificacao)
+  const todas = arrumaTexto((v.secoes || []).filter(s => !s.rt).map(s => s.texto).join('  '));
   const soTR = arrumaTexto((v.secoes || []).filter(s => s.tr).map(s => s.texto).join('  '));
   if (TR_PRIMEIRO && soTR && soTR.length < todas.length) {
     const termo = { ...v, itens: JSON.parse(JSON.stringify(v.itens)) };
@@ -8598,7 +8685,8 @@ for (const e of dados.editais) {
       if (!it[7] && de[7]) { it[7] = de[7]; it[8] = de[8]; }
     });
   } else recortaEdital(e, v, todas);
-  if (todas) etapasFinais(e, v, todas);
+  aplicaRetificacao(e, v);
+  if (todas) etapasFinais(e, v, todas + '  ' + textoDaRetificacao(v));
 }
 
 fs.writeFileSync(arquivo, JSON.stringify(base), 'utf8');
@@ -8615,6 +8703,7 @@ console.log(`${tabelasItemEspecificacao} item(ns) pela tabela "ITEM ESPECIFICAÇ
 console.log(`${precosNoMeio} item(ns) pelas tabelas com o preco no meio da celula (codigo na frente, numeracao por grupo)`);
 console.log(`${remissoesTrocadas} item(ns) com a linha do termo no lugar da remissao ("A especificação detalhada constará...")`);
 console.log(`${avisosPedidos} item(ns) com o aviso de conferir no termo de referencia a pedido (descritivos-manuais.json, "avisos")`);
+console.log(`${retificados} item(ns) com o texto da retificacao do edital`);
 console.log(`termo de referencia primeiro: ${doTermo} item(ns) com o texto do termo, ${doResto} com o de todos os arquivos`);
 console.log(cabecasRecuperadas + " descritivo(s) tiveram o nome do produto recuperado na frente");
 console.log(linhasTrocadas + " descritivo(s) trocados pelo texto da propria linha, que vinha logo depois");

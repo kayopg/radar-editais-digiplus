@@ -419,6 +419,31 @@ async function extrai(e) {
   return planilha ? { ...r, planilha } : r;
 }
 
+// O EDITAL RETIFICADO VALE NO LUGAR DO ORIGINAL (29/12/2026). Astorga/PR (pregao 60) publica "Edital  PE
+// 060.pdf", "Edital  PE 060 Retificado.pdf" e "Edital  PE 060 Retificado 1.pdf", os tres inteiros, e o radar
+// lia o primeiro: o micro-ondas saia com 1450 W, que a retificacao trocou por 1400 W, e o ventilador "BIVOLT",
+// que passou a "127V ou BIVOLT". Dois arquivos com o mesmo nome fora a marca de versao ("retificado",
+// "retif1", "corrigido 3", "rev1") sao o mesmo documento, e fica o que foi publicado por ultimo — desde que
+// seja o documento inteiro (60% do texto do outro), e nao so o aviso.
+const MARCA_DE_VERSAO = /\b(?:re)?(?:retifica(?:d[oa]s?|cao|coes)?|retif|corrigid[oa]s?|correcao|republica(?:d[oa]s?|cao)|atualizad[oa]s?|alterad[oa]s?|rev(?:isad[oa]|isao)?|versao|v(?=\s?\d{1,2}\b))\b\.?(?:\s*(?:n[ºo°]?\s*)?\d{1,2}\b(?!\s*[/.-]?\s*\d))?/g;
+const nomeSemVersao = titulo => String(titulo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .replace(/\.(?:pdf|docx?|odt|zip|rtf|html?)$/, '').replace(/[_+\s]+/g, ' ').replace(/([a-z])(\d)/g, '$1 $2').replace(/(\d)([a-z]{3,})/g, '$1 $2')
+  .replace(MARCA_DE_VERSAO, ' ').replace(/\b(?:ass|assinad[oa]s?|final|para|novo|nova|completo)\b/g, ' ')
+  .replace(/[^a-z0-9]+/g, ' ').replace(/^\s*\d{1,2}\s+(?=[a-z])/, '').trim();
+const temMarcaDeVersao = titulo => { const n = String(titulo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[_+\s]+/g, ' ').replace(/([a-z])(\d)/g, '$1 $2'); MARCA_DE_VERSAO.lastIndex = 0; return MARCA_DE_VERSAO.test(n); };
+// A RETIFICACAO CURTA: a folha que so traz o quadro novo (Santiago/RS, "30-2026_Retif._PE_161-2026.pdf"). Vai
+// numa secao a parte, "rt", que o descritivo-por-item.mjs le por cima do texto original (aplicaRetificacao).
+const EH_RETIFICACAO = /retif|errata|adendo|rerratifica/i;
+function versoesVelhas(lidos) {
+  const fora = new Set();
+  for (const a of lidos) for (const b of lidos) {
+    if (a === b || fora.has(a) || a.nome.length < 4 || a.nome !== b.nome || !temMarcaDeVersao(b.titulo)) continue;
+    const depois = String(b.publicado).localeCompare(String(a.publicado)) || (b.seq - a.seq);
+    if (depois > 0 && b.texto >= a.texto * 0.6) fora.add(a);
+  }
+  return fora;
+}
+
 async function extraiSecoes(e, planilhas) {
   const tropecos = [];
   const cands = await arquivosPublicados(e);
@@ -449,7 +474,11 @@ async function extraiSecoes(e, planilhas) {
   // resumo-pdf.mjs): "Termo de Referência", "TR984767_000186_2026.pdf",
   // "Especificações", "Memorial descritivo". (Ler mais arquivos — doze, e oito PDFs
   // de cada zip — fica para depois de medir, so nos editais que tem mais que isso.)
-  const trDaPagina = [], trDoTexto = [];
+  let trDaPagina = [];
+  const trDoTexto = [];
+  // de que arquivo publicado veio cada pagina, para tirar a versao que a retificacao substituiu
+  let arquivoDaPagina = [];
+  const lidos = [], retificacoes = [];
   // (o nome vem com sublinhado, 'SEI_26096378_Termo_de_Referencia.pdf', e o tipo do
   // PNCP diz 'Termo de Referência' mesmo quando o nome nao diz)
   const semSublinhado = x => String(x || '').replace(/[_]+/g, ' ');
@@ -461,9 +490,15 @@ async function extraiSecoes(e, planilhas) {
     for (const p of f.pdfs) {
       try {
         const novas = await textoDasPaginas(await LE.abre(p.bytes));
-        paginas = paginas.concat(novas);
-        const tr = ehArquivoTR(p.nome || c.titulo, p.zip ? p.tipo : c.tipo);
-        for (let k = 0; k < novas.length; k++) trDaPagina.push(tr);
+        const titulo = p.zip ? p.nome : c.titulo, tamanho = novas.join(' ').length;
+        if (EH_RETIFICACAO.test(titulo) && novas.length <= 6 && tamanho >= 300) { retificacoes.push({ texto: novas.join(' '), publicado: c.publicado || '', seq: c.seq || 0 }); }
+        else {
+          const arq = { titulo, nome: nomeSemVersao(titulo), publicado: c.publicado || '', seq: c.seq || 0, texto: tamanho };
+          lidos.push(arq);
+          paginas = paginas.concat(novas);
+          const tr = ehArquivoTR(p.nome || c.titulo, p.zip ? p.tipo : c.tipo);
+          for (let k = 0; k < novas.length; k++) { trDaPagina.push(tr); arquivoDaPagina.push(arq); }
+        }
       }
       catch (err) { tropecos.push(err.message); }
     }
@@ -495,8 +530,23 @@ async function extraiSecoes(e, planilhas) {
       } catch (err) { tropecos.push(err.message); }
     }
   }
+  {
+    const fora = versoesVelhas(lidos);
+    if (fora.size) {
+      console.log(`  ${e[C.municipio]}/${e[C.uf]}: vale a retificacao, fica fora ${[...fora].map(a => a.titulo).join(' · ')}`);
+      const fica = arquivoDaPagina.map(a => !fora.has(a));
+      paginas = paginas.filter((_, i) => fica[i]);
+      trDaPagina = trDaPagina.filter((_, i) => fica[i]);
+    }
+  }
   paginas = paginas.concat(paginasDeTexto);
   trDaPagina.push(...trDoTexto);
+  const comRetificacao = r => {
+    const secoes = retificacoes.sort((a, b) => String(b.publicado).localeCompare(String(a.publicado)) || (b.seq - a.seq))
+      .map(x => conserta(x.texto).replace(/\s+/g, ' ').trim()).filter(t => t && !embaralhado(t))
+      .map(texto => ({ rotulo: 'RETIFICAÇÃO', texto, rt: true }));
+    return secoes.length && r.secoes.length ? { ...r, secoes: [...r.secoes, ...secoes] } : r;
+  };
 
   // O que o PNCP nao tem, a plataforma da disputa pode ter. Em Serrana/SP o
   // PNCP trazia so o corpo do edital, e todos os itens diziam "conforme termo
@@ -528,7 +578,7 @@ async function extraiSecoes(e, planilhas) {
     else {
       paginas = boas;
       const doWord = wordQueCobreMais(e, textoWord, formato, paginas);
-      if (doWord) return doWord;
+      if (doWord) return comRetificacao(doWord);
       // Quantas paginas de tabela cabem na selecao: 40 e o padrao, e para o
       // edital grande e pouco.
       //
@@ -617,16 +667,16 @@ async function extraiSecoes(e, planilhas) {
       }
       if (process.env.DEPURA_WORD && vizinhas.size > antesDaTabela) console.log(`  tabela continua: ${e[C.municipio]}/${e[C.uf]} ${e[C.path]} · ${vizinhas.size - antesDaTabela} folha(s) a mais`);
       const quais = [...vizinhas].sort((a, b) => a - b);
-      return { fonte: 'PDF', paginas: quais.length, total: paginas.length,
+      return comRetificacao({ fonte: 'PDF', paginas: quais.length, total: paginas.length,
                cobertura: +cobre.toFixed(2), ilegiveis: perdidas || undefined,
-               secoes: limitaSemPerderItem(secoesPorPagina(paginas, quais, sel, trDaPagina), e) };
+               secoes: limitaSemPerderItem(secoesPorPagina(paginas, quais, sel, trDaPagina), e) });
     }
   }
 
   if (textoWord) textoWord = conserta(textoWord);
   if (textoWord && !embaralhado(textoWord)) {
-    return { fonte: formato, paginas: null, total: null,
-             secoes: limita(secoesDe(textoWord, 'ABERTURA DO EDITAL')) };
+    return comRetificacao({ fonte: formato, paginas: null, total: null,
+             secoes: limita(secoesDe(textoWord, 'ABERTURA DO EDITAL')) });
   }
   return { fonte: null, secoes: [], motivo: tropecos[0] || 'nao foi possivel ler o arquivo' };
 }

@@ -4,7 +4,7 @@
 // a tabela de 05/10 a 20/10 (LINHAS_DE_05_10), que fica para o caso de o usuario
 // voltar a restringir alguma UF.
 import fs from 'node:fs';
-import { criaPosicaoDoTermo, criaCotaNaUf, LINHAS_DE_05_10 } from './veto-item.mjs';
+import { criaPosicaoDoTermo, criaCotaNaUf, LINHAS_DE_05_10, semRoupaDePiso } from './veto-item.mjs';
 
 const fonte = fs.readFileSync('varredura.mjs', 'utf8');
 const iCat = fonte.indexOf('const CAT = [');
@@ -138,5 +138,17 @@ for (const [uf, rot, desc, esperado, semDesc, agora] of [...CASOS, ...AGORA.map(
   if (!ok) erros++;
   console.log(`${ok ? 'ok  ' : 'ERRO'} ${agora ? 'agora' : 'antes'} ${uf} ${deu ? 'fica' : 'sai '}${semDesc ? ' (varredura)' : ''} · ${rot.slice(0, 70)}`);
 }
-console.log(`\n${CASOS.length + AGORA.length - erros} de ${CASOS.length + AGORA.length} corretos`);
+// a secadora de ROUPAS "automatica de piso" fica; a maquina de lavar piso continua vetada (29/12/2026)
+const PISO = [
+  ['SECADORA DE ROUPAS AUTOMÁTICA DE PISO, COM CAPACIDADE NOMINAL MÍNIMA DE 10KG', false],  // Porto Alegre/RS 512, item 2
+  ['Lavadora automática de piso a bateria', true],
+  ['Lavadora/secadora automática de piso, tanque 40 L', true],
+];
+for (const [rot, veta] of PISO) {
+  const ok = semRoupaDePiso(norm(rot)).includes('automatica de piso') === veta;
+  if (!ok) erros++;
+  console.log(`${ok ? 'ok  ' : 'ERRO'} piso ${veta ? 'veta' : 'fica'} · ${rot.slice(0, 70)}`);
+}
+const total = CASOS.length + AGORA.length + PISO.length;
+console.log(`\n${total - erros} de ${total} corretos`);
 process.exitCode = erros ? 1 : 0;

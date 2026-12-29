@@ -20,7 +20,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { criaVetoItem, criaPosicaoDoTermo, OBJ_CONDICIONAL, OBJ_INSTALADOS, instalavel, amassadeiraRapida, chaleiraDeFogao, lavaLoucas, criaCotaNaUf, MO_NA_FRENTE, batedeiraPlanetariaIndustrial, ehIndustrial, ehProdutoMedico, documentoSanitario } from './veto-item.mjs';
+import { criaVetoItem, criaPosicaoDoTermo, OBJ_CONDICIONAL, OBJ_INSTALADOS, instalavel, amassadeiraRapida, chaleiraDeFogao, lavaLoucas, criaCotaNaUf, MO_NA_FRENTE, batedeiraPlanetariaIndustrial, ehIndustrial, ehProdutoMedico, documentoSanitario, semRoupaDePiso } from './veto-item.mjs';
 import { limpaTextoPncp } from './texto-pncp.mjs';
 import { marcaCotas } from './cota.mjs';
 import { leVistas } from './datas-alteradas.mjs';
@@ -203,6 +203,11 @@ const pedeCondensadoraHorizontal = t => {
     if (/\bhorizonta(?:l|is)\b|quadrad[ao]s?\b/.test(m[0]) && !/vertical|barril/.test(m[0])) return true;
   return false;
 };
+// O texto do edital decide; o do PNCP so vale quando o edital nao diz a direcao da descarga. Em Santiago/RS
+// (edital 161) a retificacao passou de "descarga horizontal" para "descarga horizontal ou vertical" e o PNCP
+// ficou com o texto antigo (29/12/2026).
+const dizADescarga = t => [...t.matchAll(FRASE_DA_CONDENSADORA)].some(m => /\bhorizonta(?:l|is)\b|quadrad[ao]s?\b|vertica(?:l|is)\b|barril/.test(m[0]));
+const condensadoraFora = (d, rotulo) => pedeCondensadoraHorizontal(d) || (!dizADescarga(d) && pedeCondensadoraHorizontal(rotulo));
 // (a "CHAPA BIFETEIRA A GÁS LISA" que o catalogo chama de "Fogão Industrial ...
 // chapa bifeteira": Cornelio Procopio/PR, edital 198, item 73, 21/10/2026)
 
@@ -581,7 +586,7 @@ for (const e of dados.editais) {
       return false;
     }
     const x = (v.itens || []).find(y => y[0] == it[5]);
-    const d = norm(x && x[6]);
+    const d = semRoupaDePiso(norm(x && x[6]));
     // Categoria que saiu do radar — BL, as balancas, em 23/09/2026. O item
     // continua no dados.json publicado ate a proxima varredura, entao sai aqui.
     if (!CAT.some(([c]) => c === it[0])) {
@@ -644,7 +649,7 @@ for (const e of dados.editais) {
       // "CANECA ... PODENDO SER USADO EM LAVA LOUÇAS E MICROONDAS" (Carazinho/RS,
       // PCE 44, 27/10/2026). A varredura ja nao o pega; aqui sai o que entrou antes.
       || (!termoMaisCedo(norm(it[3])) && !termoMaisCedo(d) && 'nenhum produto do radar, so o uso')
-      || (it[0] === 'CL' && AR_CONDICIONADO.test(norm(it[3]) + ' ' + d.slice(0, 300)) && pedeCondensadoraHorizontal(d + ' ' + norm(it[3])) && 'ar-condicionado com condensadora horizontal/quadrada')
+      || (it[0] === 'CL' && AR_CONDICIONADO.test(norm(it[3]) + ' ' + d.slice(0, 300)) && condensadoraFora(d, norm(it[3])) && 'ar-condicionado com condensadora horizontal/quadrada')
       || (it[0] === 'CL' && AR_CONDICIONADO.test(norm(it[3]) + ' ' + d.slice(0, 300)) && wifiForaDaFaixa(norm(it[3]), d) && 'ar-condicionado com Wi-Fi fora de 18.000, 24.000, 30.000 e 36.000 BTUs')
       // o "UMIDIFICADOR" sem mais nada no edital de oxigenio medicinal e o frasco
       // do fluxometro, nao o umidificador de ambiente (Campina da Lagoa/PR,
