@@ -998,6 +998,11 @@ const MEDIDA = '(?:kg|g|mg|l|lt|litros?|ml|cm|mm|m|m2|m²|m3|w|watts?|v|volts?|k
 // Pirajuba/MG)
 const COLUNAS_DA_LINHA = '(?:\\s+\\d{5,7}){0,3}\\s(?:\\d{1,5}(?:,\\d{1,4})?\\s+' + UNID_LINHA + '|' + UNID_LINHA + '\\s+\\d{1,5}(?:,\\d{1,4})?)\\s+(?:R\\$\\s*)?[\\d.]*\\d,\\d{2,4}\\s+(?:R\\$\\s*)?[\\d.]*\\d,\\d{2,4}';
 const SOBRA_DA_FOLHA = '(?:\\s+(?:[°ºª.,;:|–-]\\S{0,3}|\\d+\\/\\d+|\\(?\\d{2}\\)?[\\s-]?\\d{4,5}-\\d{4}|\\d{1,3}(?=\\s+(?:[°ºª.,;:|–(-]|\\d|(?!' + MEDIDA + ')[a-zà-ÿ]))))*';
+// A frase que pede um numero ("...capacidade de atendimento de ate UNID. 5 R$ 3.460,93 R$
+// 17.304,65 520 pessoas por hora", Vale Verde/RS, edital 7 republicado em 28/12/2026): o numero
+// logo depois do preco e da frase, e nao da folha. So quando a palavra vem em seguida: em "...minima
+// de 40 UN R$ ... 42 1,7 litros" (Sao Joao do Triunfo/PR) o 42 continua sendo o da folha.
+const COSTURA_PEDE_NUMERO = new RegExp('(?<=\\s(?:at[ée]|aproximadamente|(?:[Mm][íi]nim[ao]|[Mm][áa]xim[ao])(?:\\s+de)?))' + COLUNAS_DA_LINHA + '\\s+(?=\\d{1,3}(?:\\.\\d{3}|\\d)?(?:,\\d+)?\\s+[a-zà-ÿ])', 'gu');
 const COSTURA_MINUSCULA = new RegExp(COLUNAS_DA_LINHA + SOBRA_DA_FOLHA + '\\s+(?=[a-zà-ÿ]|\\d+(?:[.,]\\d+)?\\s*[a-zà-ÿ])', 'gu');
 const COSTURA_ABERTA = new RegExp('(?<=[:,]|\\s(?:de|da|do|das|dos|e|ou|com|sem|em|para|por|a|o|as|os|ao))' + COLUNAS_DA_LINHA + SOBRA_DA_FOLHA + '\\s+(?=\\p{Lu}\\p{Ll})', 'gu');
 // O cabecalho repetido: "Item", depois so palavra de titulo (maiuscula, traco,
@@ -2763,6 +2768,7 @@ function descritivosPorItem(secoes, itens) {
       // seguinte ("27 FOGAO: fogao de piso"). O numero da folha so sai quando
       // nao e medida: "...minima de 40 UN R$ ... 42 1,7 litros" perde o 42 e
       // guarda o 1,7; "... 10 kg" guarda o 10 (Sao Joao do Triunfo/PR).
+      .replace(COSTURA_PEDE_NUMERO, ' ')
       .replace(COSTURA_MINUSCULA, ' ')
       // A frase aberta antes das colunas (dois-pontos, virgula, preposicao)
       // continua mesmo em maiuscula: onde as colunas ficam no meio da altura da
