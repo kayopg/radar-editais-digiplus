@@ -126,7 +126,9 @@ const VETO = {
     'diatermia',
     // (e o marmiteiro pelo texto do edital: "Marmiteiro elétrico coletivo para no mínimo 50 marmitas",
     // Ribeirão Preto/SP, 28/12/2026 — usuario: "marmiteiro nao cotamos")
-    'marmiteiro', 'marmiteira', 'aquecedor de marmita', 'aquecedor para marmita'],
+    'marmiteiro', 'marmiteira', 'aquecedor de marmita', 'aquecedor para marmita',
+    // (e o banho-maria de banco de leite, EsPCEx, Campinas/SP, edital 105, item 39, 29/12/2026)
+    'leite humano'],
 };
 // O descritivo que ABRE com produto que a Digiplus nao cota (regra 3c do
 // README; exaustor, coifa e depurador sairam em 23/09/2026, e a coifa voltou em

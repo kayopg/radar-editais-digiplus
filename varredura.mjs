@@ -1012,7 +1012,11 @@ const VETO_ITEM = ["evaporador de agua","mangueira","chapa fogao","chapa para fo
 "diatermia","cozinha completa","cozinha modulada","cozinha planejada","bomba de vacuo","bomba de drenagem","bomba de dreno","aereo","aereos",
 // 28/12/2026: o marmiteiro, que o PNCP cadastra como "Aquecedor De Marmita material: aço inoxidável..."
 // (Ribeirão Preto/SP, pregão 236/2026, item 8; usuario: "marmiteiro nao cotamos"), em qualquer lugar
-"marmiteiro","marmiteira","aquecedor de marmita","aquecedor de marmitas","aquecedor para marmita","aquecedor para marmitas"];
+"marmiteiro","marmiteira","aquecedor de marmita","aquecedor de marmitas","aquecedor para marmita","aquecedor para marmitas",
+// 29/12/2026 (usuario, "pode" tirar): o banho-maria "p/ descongelamento de leite humano" (EsPCEx, Campinas/SP,
+// edital 105, item 39), em qualquer lugar, e o "Conjunto Ventilação" de painel eletrico (SAAE São Carlos/SP,
+// edital 1/2027, item 27), so na frente (VETO_SO_NA_FRENTE)
+"leite humano","conjunto ventilacao","conjunto de ventilacao"];
 
 // 5.3e - termos de PECA ou ACESSORIO: so vetam quando vem antes do termo da
 // categoria, isto e, quando sao o nome do produto (ver veto-item.mjs). Os outros
@@ -1029,7 +1033,7 @@ const VETO_ITEM = ["evaporador de agua","mangueira","chapa fogao","chapa para fo
 // do buffet: ver o fim da VETO_ITEM)
 // (e "esteira para": a "esteira para forno turbo" e acessorio, o "BUFFET ELETRICO
 // ... COM ESTEIRA PARA APOIAR O PRATO" de Bombinhas/SC e o buffet, 14/10/2026)
-const VETO_SO_NA_FRENTE = ["pote","potes","queimador","gas liquefeito","botijoes","carga de gas","gas de cozinha","gas glp","glp p13","glp p-13","glp (p13)","esteira para","aparador","refeicao","refeicoes","almoco","jantar","lanche","toalha","concha","display","evaporador de agua","mangueira","chapa fogao","chapa para fogao","chapa bifeteira","chapa bifeira","balcao multiuso","balcao para forno","balcao para micro","bucha","difusor","motor ventilador","motor do ventilador","motor de ventilacao","masseira","manometro","manifold","suporte para tv","suporte de tv","pedestal para","suporte pedestal","armario","prateleira",
+const VETO_SO_NA_FRENTE = ["conjunto ventilacao","conjunto de ventilacao","pote","potes","queimador","gas liquefeito","botijoes","carga de gas","gas de cozinha","gas glp","glp p13","glp p-13","glp (p13)","esteira para","aparador","refeicao","refeicoes","almoco","jantar","lanche","toalha","concha","display","evaporador de agua","mangueira","chapa fogao","chapa para fogao","chapa bifeteira","chapa bifeira","balcao multiuso","balcao para forno","balcao para micro","bucha","difusor","motor ventilador","motor do ventilador","motor de ventilacao","masseira","manometro","manifold","suporte para tv","suporte de tv","pedestal para","suporte pedestal","armario","prateleira",
 "embalagem","embalag","saco","sabao","detergente","limpa forno","limpador","desengordurante","amaciante","lava roupas em po",
 "refil","filtro refil","unidade filtrante","elemento filtrante","filtro purificacao","disco abrasivo","manta abrasiva",
 "cooler","gabinete","nobreak","no-break","conector","gas refrigerante","gas refrigeracao","pecas e acessorios","pecas /","pecas/",

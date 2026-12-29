@@ -340,7 +340,11 @@ const esc = s => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 // cassete) e o defletor, nao o aparelho. So vale para a peca que vem LOGO
 // depois do " - " e que nunca e o produto: "Bebedouro - gabinete em inox"
 // continua bebedouro, e o "defletor de ar" no meio da descricao do split fica.
-const PECA_APOS_A_CLASSE = /^\s*-\s*(defletor)/;
+// E o difusor de teto ("Ar Condicionado - Difusor tipo: quadrado", Unicamp, edital 549/2027) e o CODIGO DE
+// PECA no lugar do modelo ("AR CONDICIONADO 332/A9113", R$ 155,03, no meio dos filtros de maquina de Caraá/RS,
+// edital 50/2026), que o usuario mandou tirar em 29/12/2026. O codigo pede letra depois da barra, ou seis
+// algarismos ("32/925682"): "127/220V" e "9000/12000 BTUs" sao do aparelho.
+const PECA_APOS_A_CLASSE = /^\s*-\s*(defletor|difusor)|^\s+(\d{2,3}\/\s?(?:[a-z]\d{3,6}|\d{6}))(?![a-z\d])/;
 
 // posicaoDoTermo(d) -> { c, i } do primeiro termo de categoria, ou null
 export function criaVetoItem({ VETO_ITEM, VETO_SO_NA_FRENTE, VETO_FORA_DE = {}, RE_VAN, posicaoDoTermo }) {
@@ -350,7 +354,7 @@ export function criaVetoItem({ VETO_ITEM, VETO_SO_NA_FRENTE, VETO_FORA_DE = {}, 
   return (d, cat) => {
     const p = posicaoDoTermo(d);
     const produto = (p || { i: 0 }).i;
-    if (p && p.t) { const m = PECA_APOS_A_CLASSE.exec(d.slice(p.i + p.t.length)); if (m) return m[1]; }
+    if (p && p.t) { const m = PECA_APOS_A_CLASSE.exec(d.slice(p.i + p.t.length)); if (m) return m[1] || m[2]; }
     for (const [v, re] of lista) {
       if (VETO_FORA_DE[v] === cat) continue;
       let i;

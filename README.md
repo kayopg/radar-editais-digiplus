@@ -566,6 +566,11 @@ Sem eles cerca de 60% da lista é lixo. Aplicados nesta ordem, dentro do `varred
    **cozinha completa/modulada/planejada** em MDF (Novo Machado/RS), e, só na frente do nome, a **bomba
    de vácuo/drenagem/dreno** de ar-condicionado (SSP/SP 130) e o armário **aéreo** (Três Passos/RS). E o **marmiteiro** (28/12/2026, usuário: "marmiteiro nao cotamos"), que o PNCP cadastra como
    "Aquecedor De Marmita" (Ribeirão Preto/SP, pregão 236/2026, item 8): no nome e no texto do edital.
+   Em 29/12/2026 (usuário: "pode" tirar) saíram também o **difusor de ar** de teto, que o PNCP cadastra
+   como "Ar Condicionado - Difusor" (Unicamp, edital 549/2027); a **peça com código** no lugar do modelo
+   ("AR CONDICIONADO 332/A9113", Caraá/RS, edital 50/2026); o banho-maria para **leite humano** (EsPCEx,
+   Campinas/SP, edital 105/2026, item 39); e, só na frente do nome, o **conjunto de ventilação** de painel
+   elétrico (SAAE São Carlos/SP, edital 1/2027, item 27).
 5. **Duplicatas** — o mesmo edital sai duas vezes (publicação direta e via portal
    intermediário). Agrupa por município + UF + dia de encerramento + quantidade + valor,
    depois do filtro por portal: das cópias, fica a que passou por ele (30/09/2026).
