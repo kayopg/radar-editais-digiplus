@@ -626,6 +626,8 @@ Sem eles cerca de 60% da lista é lixo. Aplicados nesta ordem, dentro do `varred
    garantia complementar de 9 meses (Joinville/SC, Palotina/PR), a "eventual necessidade"
    de amostra e a amostra já apresentada (Palotina/PR, Vera Cruz/RS) e as "amostras físicas
    ou por catálogo" das cadeiras de rodas da Secretaria da Saúde de São Paulo.
+   E, também só na frente do nome, a **caixa de PVC para instalação** de ar-condicionado e a caixa de
+   passagem (29/12/2026, usuário: "nao cotamos"; Guariba/SP, edital 143, itens 58 e 268).
 
 ## Ressalvas
 
