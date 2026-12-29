@@ -14,6 +14,7 @@ import { portalOk, plataformaDoEdital, linkDaCasa } from './plataforma.mjs';
 import { criaVetoItem, criaPosicaoDoTermo, OBJ_CONDICIONAL, OBJ_INSTALADOS, instalavel, amassadeiraRapida, chaleiraDeFogao, lavaLoucas, criaCotaNaUf, MO_NA_FRENTE, batedeiraPlanetariaIndustrial, ehProdutoMedico, documentoSanitario } from './veto-item.mjs';
 import { limpaTextoPncp } from './texto-pncp.mjs';
 import { escolheEdital, daListaDoPncp, medidaPeloPncp } from './versao-do-edital.mjs';
+import { daListaAnterior } from './da-lista-anterior.mjs';
 
 // fileURLToPath e nao o pathname cru: o import.meta.url vem percent-encoded,
 // entao uma pasta de usuario com acento no nome virava Usu%C3%A1rio e o
@@ -1311,7 +1312,8 @@ process.stderr.write(`Buscas: ${jobs.length} consultas\n`);
 const buscaUrl = ([t, u, p]) => `https://pncp.gov.br/api/search/?q=${encodeURIComponent(t)}&tipos_documento=edital&ordenacao=-data&pagina=${p}&tam_pagina=${TAM_PAGINA}&status=recebendo_proposta&ufs=${u}`;
 let falhas = [];
 const sobras = [];      // termos que passaram de TAM_PAGINA e pedem outra pagina
-await pool(jobs, 6, async (j) => {
+// (de tres em tres, e nao de seis: o PNCP corta quem pergunta depressa demais, 29/12/2026)
+await pool(jobs, 3, async (j) => {
   try {
     const d = await getJson(buscaUrl(j));
     for (const it of (d.items || [])) res.set(it.numero_controle_pncp, it);
@@ -1328,15 +1330,25 @@ if (sobras.length) {
     } catch { falhas.push(j); }
   });
 }
-if (falhas.length) {
-  process.stderr.write(`  repescagem de ${falhas.length} consultas\n`);
+// A repescagem insiste. Ate 29/12/2026 era uma volta so, logo em seguida e de duas em duas, e nos 22
+// dias anteriores sobraram de 1 a 27 buscas sem resposta por dia: cada uma e um termo inteiro de um
+// estado que ninguem olhou. Quem pergunta depressa demais ao PNCP tem a conexao cortada por alguns
+// segundos, e insistir no mesmo ritmo so prolonga o corte: aqui vai uma de cada vez, com pausa, e meio
+// minuto parado depois de cada corte. Com teto de 25 minutos, para o dia em que a busca esta fora do ar.
+const espera = ms => new Promise(x => setTimeout(x, ms));
+const tetoRepescagem = Date.now() + 25 * 60 * 1000;
+for (let volta = 1; falhas.length && volta <= 5 && Date.now() < tetoRepescagem; volta++) {
+  process.stderr.write(`  repescagem ${volta}: ${falhas.length} consultas\n`);
+  await espera(30000);
   const resto = falhas; falhas = [];
-  await pool(resto, 2, async (j) => {
+  for (const j of resto) {
+    if (Date.now() > tetoRepescagem) { falhas.push(j); continue; }
     try {
-      const d = await getJson(buscaUrl(j));
+      const d = await getJson(buscaUrl(j), 2);
       for (const it of (d.items || [])) res.set(it.numero_controle_pncp, it);
-    } catch { falhas.push(j); }
-  });
+      await espera(1500);
+    } catch { falhas.push(j); await espera(30000); }
+  }
 }
 errBusca = falhas.length;
 // Nomear a consulta que ficou de fora: uma falha e um pedaco da varredura que
@@ -1344,6 +1356,36 @@ errBusca = falhas.length;
 const naoConsultados = falhas.map(([t, u, p]) => `${t}/${u} p${p}`);
 process.stderr.write(`  ${res.size} editais unicos, ${errBusca} erros\n`);
 if (errBusca) process.stderr.write(`  sem resposta: ${naoConsultados.join(', ')}\n`);
+
+// E o edital que ja estava na lista, continua no prazo e nao veio em nenhuma busca: conferido um por
+// um no PNCP, para a busca que falhou nao tirar da lista edital aberto (ver da-lista-anterior.mjs).
+let daAnterior = { voltam: [], semResposta: [], sairam: [] };
+try {
+  const anterior = JSON.parse(fs.readFileSync(path.join(DIR, 'docs', 'dados.json'), 'utf8'));
+  const vieram = new Set([...res.values()].map(o => `${o.orgao_cnpj}/${o.ano}/${o.numero_sequencial}`));
+  // (com teto de 15 minutos e parando na terceira sem resposta seguida: com a consulta fora do ar,
+  // todos ficam na lista do mesmo jeito, e insistir so atrasa o resto)
+  const tetoAnterior = Date.now() + 15 * 60 * 1000;
+  let mudas = 0;
+  daAnterior = await daListaAnterior(anterior, vieram, async caminho => {
+    const [c, a, s] = caminho.split('/');
+    for (let t = 0; t < 4 && mudas < 3 && Date.now() < tetoAnterior; t++) {
+      await espera(1500);
+      try {
+        const r = await fetch(`https://pncp.gov.br/api/consulta/v1/orgaos/${c}/compras/${a}/${s}`, { signal: AbortSignal.timeout(20000) });
+        if (r.status === 404) { mudas = 0; return 'nao existe'; }
+        if (r.ok) { const j = await r.json(); mudas = 0; return j; }
+      } catch { /* de novo */ }
+      await espera(30000);
+    }
+    mudas++;
+    return null;
+  });
+  for (const o of daAnterior.voltam) res.set(o.numero_controle_pncp, o);
+} catch (err) { process.stderr.write('  a lista anterior nao foi conferida: ' + err.message + '\n'); }
+process.stderr.write(`  ${daAnterior.voltam.length} da lista anterior fora da busca de hoje e ainda abertos${daAnterior.voltam.length ? ': ' + daAnterior.voltam.map(o => o.municipio_nome + '/' + o.uf + ' ' + o.title).join(', ') : ''}\n`);
+if (daAnterior.semResposta.length) process.stderr.write(`  destes, sem resposta do PNCP: ${daAnterior.semResposta.join(', ')}\n`);
+if (daAnterior.sairam.length) process.stderr.write(`  sairam pela situacao no PNCP: ${daAnterior.sairam.join(', ')}\n`);
 
 // ------------------------------------------- 2. veto por objeto + data valida
 const hoje = new Date();
@@ -1935,7 +1977,7 @@ for (const e of fin) st.porUf[e.uf] = (st.porUf[e.uf] || 0) + 1;
 // Data em America/Sao_Paulo, nao em UTC: rodando de noite no Brasil o toISOString
 // ja virou o dia e a varredura saia carimbada com a data de amanha.
 const hojeISO = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
-const resumo = { consultas: jobs.length, consultasBatedeira, errBusca, unicos: res.size, vMod, porModalidade, vOrgao, vDevedor, porDevedor, vCient, vCancel, vPiso, vObj, vData, candidatos: cands.length, errItens, ...st };
+const resumo = { consultas: jobs.length, consultasBatedeira, errBusca, naoConsultados, daListaAnterior: daAnterior.voltam.map(o => `${o.orgao_cnpj}/${o.ano}/${o.numero_sequencial}`), unicos: res.size, vMod, porModalidade, vOrgao, vDevedor, porDevedor, vCient, vCancel, vPiso, vObj, vData, candidatos: cands.length, errItens, ...st };
 const bruta = { st: resumo, editais: fin };
 
 // A saida bruta nao vai para o git (uns 320 KB por dia). O que o site consome

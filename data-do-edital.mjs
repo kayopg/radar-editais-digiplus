@@ -43,7 +43,7 @@ const CHAVE = new RegExp([
   'abertura da sessao', 'inicio da sessao', 'data da sessao', 'data (?:de|da) abertura', 'abertura das? propostas?',
   'abertura do (?:certame|pregao)', 'abertura da licitacao', 'abertura e julgamento', '(?:^|[^a-z])abertura(?=:| na | em | no dia| dia)',
   'data do certame', 'realizacao do (?:certame|pregao)', 'licitacao (?:ocorrera|sera realizada)',
-  'inicio (?:da |de )?disputa', 'data da disputa', 'disputa de precos', 'inicio dos lances', 'fase de lances',
+  'inicio (?:da |de )?disputa', 'data da disputa', 'disputa de precos', 'inicio dos lances', '(?:fase|etapa) de lances',
   '(?:recebimento|envio|acolhimento|cadastramento) das propostas', 'data e hora(?:rio)? (?:da|de|do)',
   'limite para (?:o )?(?:recebimento|envio|cadastr)', 'encerramento (?:do|da|das) (?:recebimento|propostas|envio)',
   '(?:termino|fim) (?:do |da )?(?:cadastro|rec(?:ebimento|\.)|envio)', 'cadastro (?:da|das|de) propostas?',
@@ -78,8 +78,10 @@ export function datasDaSessao(texto, publicado, recuoDias = 0) {
       const meio = n.slice(k, m.index);
       // o intervalo "das 00h00min do dia 09/10/2026 as 08h00 do dia 23/10/2026"
       // (Santo Antonio da Platina/PR): a primeira e so o comeco do recebimento
-      // das propostas, a que vale e a do "ate"/"as"
-      if (/(?:^|\s)(?:das|a partir d[ao]s?|desde)\s+(?:\d{1,2}\s*(?:h|:)\s*\d{0,2}\s*(?:min)?\s*)?(?:do dia|de|em)?\s*$/.test(logoAntes)) continue;
+      // das propostas, a que vale e a do "ate"/"as". E "Recebimento das Propostas: a partir de
+      // 28/12/2026 Abertura da Etapa de Lances: 05/01/2027" (Osasco/SP, dispensa 164/2026):
+      // o "a partir de" escapava, e o card saia com "Data alterada" sem o orgao ter mudado nada
+      if (/(?:^|\s)(?:das|a partir d[aeo]s?|desde)\s+(?:\d{1,2}\s*(?:h|:)\s*\d{0,2}\s*(?:min)?\s*)?(?:do dia|de|em)?\s*$/.test(logoAntes)) continue;
       const fimDoIntervalo = /(?:ate|as)\s+(?:as\s+)?\d{1,2}\s*(?:h|:)\s*\d{0,2}\s*(?:min|hs?|horas)?\s*(?:do dia|de|em)?\s*$/.test(logoAntes);
       if (TEM_DATA.test(meio) && !fimDoIntervalo) k = undefined;
     }
@@ -88,6 +90,10 @@ export function datasDaSessao(texto, publicado, recuoDias = 0) {
     const brasilia = /^[^0-9]{0,8}(?:\d{1,2}\s*(?:h|:)\s*\d{0,2}\s*(?:min|hs?|horas)?\s*)?\(?\s*horario (?:oficial )?de brasilia/.test(n.slice(m.index + m[0].length, m.index + m[0].length + 60));
     if (k === undefined && !brasilia) continue;
     if (COMECO.test(logoAntes)) continue;
+    // o carimbo de quando a folha foi impressa do SEI, no pe de cada pagina: "...e da fase de
+    // envio de lances. 22/12/2026, 07:13 SEI/UNIPAMPA - 2254373" (Bage/RS, 117) e "22/12/2026,
+    // 15:34 SEI/PMPA - 43027598" (Porto Alegre/RS, 512) davam "Data alterada" nos dois (29/12/2026)
+    if (/^\s*,?\s*\d{1,2}:\d{2}(?::\d{2})?\s*sei\b/.test(n.slice(m.index + m[0].length, m.index + m[0].length + 30))) continue;
     if (OUTRA_COISA.test(n.slice(Math.max(k ?? 0, m.index - 60), m.index))) continue;
     const data = iso(ano, mes, d);
     // a sessao e depois da publicacao (o pregao pede 8 dias uteis) e nao muito

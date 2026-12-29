@@ -8168,7 +8168,9 @@ function daLeituraInteira(t, it, plano) {
   });
   // o hifen partido na virada de linha: "R- 410A", "(R- 22)" (Capitão Leônidas Marques/PR), "PRÉ- PINTADO" (Cruz Machado/PR)
   t = t.replace(/(?<![\p{L}\d-])R- (?=\d{2,3}[A-Za-z]?(?![\p{L}\d]))/gu, 'R-')
-    .replace(/(?<![\p{L}\d-])(PR[ÉE]|HI|ANTI|SEMI|AUTO|MICRO|MULTI)- (?=\p{L}{3})/giu, '$1-');
+    .replace(/(?<![\p{L}\d-])(PR[ÉE]|HI|ANTI|SEMI|AUTO|MICRO|MULTI)- (?=\p{L}{3})/giu, '$1-')
+    // e o "PORTA- OVOS" (Santa Lúcia/SP, 16), so com o que se guarda na porta: "1 porta- cor branca" fica
+    .replace(/(?<![\p{L}\d-])(PORTA)- (?=(?:OVOS?|LATAS?|GARRAFAS?|COPOS?|OBJETOS?|TALHERES|TEMPEROS|CONDIMENTOS)(?!\p{L}))/giu, '$1-');
   // o numero da pagina do manual que o orgao copiou para dentro da celula, na lista de marcadores "o":
   // "AISI 304. 70 o O equipamento...", "conforme demanda. 156 o Cordão de alimentação", "Equipamentos. 69
   // Dimensões e tolerância:" (o caderno do Proinfância em Cruz Machado/PR, 72)

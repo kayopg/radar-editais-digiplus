@@ -111,6 +111,8 @@ const PALAVRA = /[\p{L}\p{N}]+/gu;
 // Erro que o dicionario nao pega (a forma errada tambem e palavra, ou aparece
 // pouco para ter prova nos editais), sempre preso ao contexto:
 const REPAROS = [
+  // o colchete no lugar do acento, que e a tecla vizinha: "potência m[inima 450 w" (Teutonia/RS, 58)
+  [/(?<=\p{L})\[([aeiou])(?=\p{Ll}{2})/gu, (_, v) => ({ a: 'á', e: 'é', i: 'í', o: 'ó', u: 'ú' })[v]],
   // "feito em ago inox", "Armario de ago com 4 gavetas", "ago carbono": o "ç" do
   // aço que a extracao do PDF trocou por "g" (anexos da BLL de Serrana/SP e
   // Guia Lopes da Laguna/MS, 16/09/2026). "ago" nao e palavra em portugues.
@@ -358,6 +360,13 @@ export function criaRevisor(textos) {
   // Correcao de digitacao, ou null.
   function corrige(w, texto, ini, fim) {
     if (w.length < 4 || pt(w)) return null;
+    // Nem o pedaco da palavra que o orgao colou com o hifen da virada de linha: "MANUAL DE
+    // INSTRUÇÕES EM PORTU-GUÊS" (Botucatu/SP, 192) saia "PORTO-GUÊS" em 29/12/2026, porque
+    // "portu" sozinho nao existe e "porto" sim. Junta, a palavra existe; quem a junta e o
+    // daLeituraInteira do descritivo-por-item.mjs, depois desta revisao.
+    const pedacoAntes = texto.slice(Math.max(0, ini - 20), ini).match(/(\p{L}{2,})-$/u);
+    const pedacoDepois = texto.slice(fim, fim + 20).match(/^-(\p{L}{2,})/u);
+    if ((pedacoAntes && pt((pedacoAntes[1] + w).toLowerCase())) || (pedacoDepois && pt((w + pedacoDepois[1]).toLowerCase()))) return null;
     if (/\p{Ll}\p{Lu}/u.test(w) || /\p{Lu}{2}\p{Ll}/u.test(w.slice(1))) return null;
     const s = tiraAcento(w.toLowerCase());
     if (!/^[a-z]+$/.test(s)) return null;

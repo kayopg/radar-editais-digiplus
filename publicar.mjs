@@ -78,6 +78,10 @@ const saida = {
     // usados pelo conferir.mjs para detectar varredura degradada
     consultas: st.consultas ?? 0,
     errBusca: st.errBusca ?? 0,
+    // quais buscas ficaram sem resposta, e os editais que so ficaram porque a lista anterior foi
+    // conferida (da-lista-anterior.mjs, 29/12/2026): sem isso o buraco do dia nao deixa rastro
+    buscasSemResposta: st.naoConsultados || [],
+    daListaAnterior: st.daListaAnterior || [],
     errItens: st.errItens ?? 0,
   },
   // documenta o formato para quem abrir o JSON direto
