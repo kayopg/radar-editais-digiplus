@@ -308,7 +308,9 @@ const EXIGE_INSTALACAO = [
   // 28/10/2026; nao o "kit de instalacao incluso", que e acessorio do aparelho)
   // (e com virgula: "Voltagem 220 Volts, com instalação, incluso material aproximadamente 10 metros de
   // tubulação", Prudentópolis/PR, edital 157, item 1, 09/11/2026)
-  /(?<!(?:kit|acessorios?|materia(?:l|is)|suportes?|pecas?)(?: de| para)? )instalacao,? (?:inclus[ao]s?|incluid[ao]s?|inclusive)/,
+  // (nem o "controle remoto e acessorios necessarios a instalacao inclusos": inclusos sao os acessorios —
+  // Mococa/SP, dispensa 12, item 3, 29/12/2026)
+  /(?<!(?:kit|acessorios?|materia(?:l|is)|suportes?|pecas?|itens|componentes|ferragens)(?: (?:necessari[oa]s?|indispensave(?:l|is)|originais|exigid[oa]s))?(?: (?:de|para|a|p\/)(?: a| sua)?)? )instalacao,? (?:inclus[ao]s?|incluid[ao]s?|inclusive)/,
   // "A entrega e instalação devem ser realizadas no local indicado no empenho, incluindo todo o material
   // necessário" (Prudentópolis/PR, edital 157, itens 2 a 4, 09/11/2026)
   /entrega e (?:a )?instalacao (?:devem|deverao|deve|devera) ser (?:realizad|efetuad|feit)/,
