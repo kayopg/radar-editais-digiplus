@@ -8311,6 +8311,9 @@ function etapasFinais(e, v, secoes) {
       /(?<=\.)\s+CATMAT\s+BR\s*$/,
       /\s+\d{1,3}\s+O\s+c[óo]digo\s+se\s+refere\s+ao\s+produto:?\s*$/,
       /\s+\d{1,3}\.\s+\p{Lu}[^.;]{4,80}\s+com\s+as\s+seguintes\s+especifica[çc][õo]es\s+m[íi]nimas:?\s*$/u,
+      // (Castilho/SP, a coluna da unidade; Santo Antônio do Planalto/RS, a lei do rodape)
+      new RegExp(DEPOIS_DO_PONTO + '\\s+Unit\\.?\\s*$'),
+      new RegExp(DEPOIS_DO_PONTO + '\\s+\\d{1,2}\\.\\d{3}\\/\\d{4}\\.?\\s*$'),
       new RegExp(DEPOIS_DO_PONTO + '\\s+0?\\d{1,2}\\s*$'),
       new RegExp(DEPOIS_DO_PONTO + '\\s+(?:UN|UND|UNID|UNIDADE)\\.?\\s+\\d{1,4}\\s*$'),
     ];
@@ -8324,11 +8327,55 @@ function etapasFinais(e, v, secoes) {
       [new RegExp(DEPOIS_DO_PONTO + '\\s+(?:(?:Unidade|UN)\\s[\\d.,/:\\s]{5,60})?Descri[çc][ãa]o:[\\s\\S]{0,160}?Relat[óo]rio\\s+Itens\\s+Programados[\\s\\S]*$'), ''],
       [new RegExp(DEPOIS_DO_PONTO + '\\s+Preg[ãa]o\\s+Lei\\s+14\\.133[\\s\\S]*?TERMO\\s+DE\\s+REFER[ÊE]NCIA[\\s\\S]*$'), ''],
       [new RegExp(DEPOIS_DO_PONTO + '\\s+\\d{1,5}\\s+UNID\\.\\s+\\d{1,3}\\.\\s+\\p{Lu}[\\s\\S]*$', 'u'), ''],
+      // (Ibicaré/SC, 29/12/2026: a legenda da tabela; Indiaporã/SP: "und 01 2.2 – O contrato terá vigência...";
+      // Passo Fundo/RS: o cabecalho da folha com o numero grudado, "Eletrônico2026/133"; Cascavel/PR: o codigo
+      // da coluna CATMAT, "capacidade 01031• de produção")
+      [/\s*\(\*\)\s+Materiais;\s+servi[çc]os[\s\S]*$/i, ''],
+      [new RegExp(DEPOIS_DO_PONTO + '\\s+(?:[Uu][Nn]|[Uu][Nn][Dd]|[Uu][Nn][Ii][Dd])\\.?\\s+\\d{1,4}\\s+\\d{1,2}\\.\\d{1,2}\\.?\\s*[–-]\\s+\\p{Lu}[\\s\\S]*$', 'u'), ''],
+      [/\s*Preg[ãa]o\s+Lei\s+14\.133\/21\s+Eletr[ôo]nico\s*\d{4}\/\d{1,4}\s+Munic[íi]pio\s+de(?:\s+(?:d[aeo]s?|\p{Lu}\p{Ll}+)(?!\p{L})){1,5}(?:\s+P[áa]gina\s+\d+\s+de\s+\d+)?/gu, ' '],
+      [/\s\d{4,6}•(?=\s+\p{Ll})/gu, ' '],
+      [/^INDUSTRIAL\s+(?=\p{Lu}+\s+INDUSTRIAL\s)/u, ''],
       [new RegExp(DEPOIS_DO_PONTO + '\\s+\\d{1,2}\\.\\d{1,2}\\.?\\s+(?:Não será utilizada|Os bens objeto|O objeto desta contrata|A forma de contrata|O prazo de vig[êe]ncia|O contrato oferece)[\\s\\S]*$'), ''],
     ];
+    // O ENXERTO COM PROVA (29/12/2026, Ibicaré/SC, edital RPPE88/2026; usuario: "descritivos incorretos"): a
+    // quantidade e a unidade do proprio item caiam no meio da frase na virada da folha ("com capacidade de 20
+    // Unid refrigeração de 9.000 BTU/h", "funções; Unid 10 • Cor:", "lavável; 5 Unid Material Permanente •
+    // Controle remoto"). So saem quando o edital traz, em outra tabela, as tres palavras de antes coladas nas
+    // tres de depois: "As 50 unidades corresponderão" (Ribeirão Preto/SP) nao tem essa prova e fica.
+    const palavrasDe = x => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/\s+/).map(w => w.replace(/[^a-z0-9]/g, '')).filter(Boolean);
+    const planoPalavras = ' ' + palavrasDe(planoCorrido).join(' ') + ' ';
+    const paraRegex = x => String(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const UNID = '(?:UNIDADES?|UNID|UND|UN|PÇ|PC)\\.?';
+    const colunaNoMeio = (t, qtd) => t.replace(new RegExp('(?<=\\s)(?:0*' + qtd + '(?:,0+)?\\s+' + UNID + '|' + UNID + '\\s+0*' + qtd + ')(?:\\s+Material\\s+(?:Permanente|(?:de\\s+)?Consumo))?\\s+', 'giu'), (m, i) => {
+      const a = palavrasDe(t.slice(Math.max(0, i - 120), i)).slice(-3), c = palavrasDe(t.slice(i + m.length, i + m.length + 120)).slice(0, 3);
+      return a.length === 3 && c.length === 3 && planoPalavras.includes(' ' + a.join(' ') + ' ' + c.join(' ') + ' ') ? '' : m;
+    });
     for (const it of v.itens) {
       if (!it[6] || it[9]) continue;
       let t = String(it[6]);
+      // (o quadro do plano anual no lugar da especificacao: "Equipamento de Ar-Condicionado V – Identificador da
+      // futura contratação 80307-3957/2026...", Franca/SP, dispensa 4/2026; a linha da tabela fecha com o
+      // codigo, a unidade, a quantidade e o preco do item)
+      if (/Identificador\s+da\s+futura\s+contrata/i.test(t)) {
+        const preco = Number(it[4]).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const m = new RegExp('(?:^|\\s)0*' + it[0] + '\\s+(\\p{L}(?:(?!R\\$|\\s0*' + it[0] + '\\s+\\p{L})[^]){40,3000}?)\\s+\\d{6}\\s+' + UNID.replace('\\.?', '') + '\\.?\\s+0*' + Math.round(+it[2]) + '\\s+R\\$\\s*' + paraRegex(preco), 'iu').exec(planoCorrido);
+        if (m) t = revisaOrtografia(juntaPartidas(tiraTimbre(m[1], timbresDaqui), planoCorrido));
+      }
+      const qtdDoItem = Math.round(+it[2]);
+      if (qtdDoItem > 0) {
+        t = colunaNoMeio(t, qtdDoItem);
+        // (a mesma coluna no fim, quando no edital vem o preco ou o item seguinte: "Voltagem 127V 10 UNID. R$ 479,22", Imbaú/PR)
+        const fim = new RegExp('\\s+0*' + qtdDoItem + '\\s+(?:UNID|UND|UN)\\.?\\s*$').exec(t);
+        if (fim && new RegExp(paraRegex(t.slice(Math.max(0, fim.index - 25)).trim()).replace(/\s+/g, '\\s+') + '\\s+(?:R\\$|\\d{1,3}\\.\\s+\\p{Lu})', 'u').test(planoCorrido)) t = t.slice(0, fim.index);
+        // (a folha seguinte emendada depois do fim da celula: "...SECRETARIA REQUISITANTE. 17 UNIDADE 29 vigência.
+        // Enquanto houver disponibilidade...", Capitão Leônidas Marques/PR: a celula acabou em ponto e o resto comeca em minuscula)
+        for (const m of t.matchAll(/(\S+\s+\S+\.)\s+(\p{Ll}\S*\s+\S+\s+\S+)/gu)) {
+          if (!new RegExp(paraRegex(m[1]).replace(/\s+/g, '\\s+') + '\\s+0*' + qtdDoItem + '\\s+' + UNID + '\\s+(?:\\d{1,3}\\s+)?' + paraRegex(m[2]).replace(/\s+/g, '\\s+'), 'iu').test(planoCorrido)) continue;
+          t = t.slice(0, m.index + m[1].length); break;
+        }
+      }
+      // (o numero da tensao que ficava com as colunas: "tensão (V) 127. UN 16 R$ 3.960,00", Astorga/PR)
+      if (/\(V\)\s*$/.test(t)) { const m = new RegExp(paraRegex(t.trim().slice(-30)).replace(/\s+/g, '\\s+') + '\\s+(\\d{2,3}(?:\\/\\d{2,3})?\\.?)\\s+(?:UN|UND|UNID)', 'iu').exec(planoCorrido); if (m) t = t.trim() + ' ' + m[1]; }
       for (const [re, por] of SOBRAS_NO_MEIO) t = t.replace(re, por);
       // (e as colunas da linha no meio da frase, na virada da folha: "tampa em PP, com UN 100 pés" —
       // a quantidade do item ou a soma com o gemeo da cota, 75 + 25, Ribeirão Preto/SP, 28/12/2026)
@@ -8356,7 +8403,7 @@ function etapasFinais(e, v, secoes) {
         return n ? n[1] + ' ' + m : m;
       });
       t = t.replace(/\s+/g, ' ').trim();
-      if (t !== it[6] && t.length >= 20) { rastroFinal(e, it, 'antes das sobras da revisao'); it[6] = t; sobrasDaRevisao++; }
+      if (t !== it[6] && (t.length >= 20 || (t.length >= 12 && it[6].length - t.length <= 25))) { rastroFinal(e, it, 'antes das sobras da revisao'); it[6] = t; sobrasDaRevisao++; }
     }
   }
   // A COTA RESERVADA CADASTRADA COMO OUTRO ITEM (09/12/2026): o IFSP (Sao Paulo/SP,
