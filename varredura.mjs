@@ -1307,51 +1307,57 @@ let errBusca = 0;
 // Se algum termo passar de 500, o laco abaixo pega o resto.
 const TAM_PAGINA = 500;
 const jobs = [];
-for (const t of TERMOS) for (const u of UFS) jobs.push([t, u, 1]);
+// Os estados vao juntos na mesma busca ("PR|RS|SP|SC"), desde 29/12/2026: o resultado e o mesmo, e sao
+// 68 consultas em vez de 310. O PNCP corta parte das conexoes (naquele dia, 27 das 310 ficaram sem
+// resposta e um edital aberto sumiu da lista), e cada consulta a menos e uma falha a menos.
+for (const t of TERMOS) jobs.push([t, UFS.join('|'), 1]);
 // e a busca das batedeiras, nos estados de UFS_BATEDEIRA (30/11/2026)
-const consultasBatedeira = TERMOS_BATEDEIRA.length * UFS_BATEDEIRA.length;
-for (const t of TERMOS_BATEDEIRA) for (const u of UFS_BATEDEIRA) jobs.push([t, u, 1]);
+const consultasBatedeira = TERMOS_BATEDEIRA.length;
+for (const t of TERMOS_BATEDEIRA) jobs.push([t, UFS_BATEDEIRA.join('|'), 1]);
 
 process.stderr.write(`Buscas: ${jobs.length} consultas\n`);
-const buscaUrl = ([t, u, p]) => `https://pncp.gov.br/api/search/?q=${encodeURIComponent(t)}&tipos_documento=edital&ordenacao=-data&pagina=${p}&tam_pagina=${TAM_PAGINA}&status=recebendo_proposta&ufs=${u}`;
+const buscaUrl = ([t, u, p]) => `https://pncp.gov.br/api/search/?q=${encodeURIComponent(t)}&tipos_documento=edital&ordenacao=-data&pagina=${p}&tam_pagina=${TAM_PAGINA}&status=recebendo_proposta&ufs=${encodeURIComponent(u)}`;
 let falhas = [];
 const sobras = [];      // termos que passaram de TAM_PAGINA e pedem outra pagina
+// Guarda os editais da resposta e devolve as paginas que ainda faltam daquele termo. A repescagem usa a
+// mesma funcao: a primeira pagina que so respondia nela perdia as seguintes.
+const guarda = (j, d) => {
+  for (const it of (d.items || [])) res.set(it.numero_controle_pncp, it);
+  const mais = [];
+  if (j[2] === 1) for (let p = 2; (p - 1) * TAM_PAGINA < (+d.total || 0); p++) mais.push([j[0], j[1], p]);
+  return mais;
+};
 // (de tres em tres, e nao de seis: o PNCP corta quem pergunta depressa demais, 29/12/2026)
 await pool(jobs, 3, async (j) => {
   try {
-    const d = await getJson(buscaUrl(j));
-    for (const it of (d.items || [])) res.set(it.numero_controle_pncp, it);
-    const total = +d.total || 0;
-    for (let p = 2; (p - 1) * TAM_PAGINA < total; p++) sobras.push([j[0], j[1], p]);
+    sobras.push(...guarda(j, await getJson(buscaUrl(j))));
   } catch { falhas.push(j); }
 });
 if (sobras.length) {
   process.stderr.write(`  ${sobras.length} consulta(s) passaram de ${TAM_PAGINA} resultados\n`);
   await pool(sobras, 4, async (j) => {
     try {
-      const d = await getJson(buscaUrl(j));
-      for (const it of (d.items || [])) res.set(it.numero_controle_pncp, it);
+      guarda(j, await getJson(buscaUrl(j)));
     } catch { falhas.push(j); }
   });
 }
 // A repescagem insiste. Ate 29/12/2026 era uma volta so, logo em seguida e de duas em duas, e nos 22
 // dias anteriores sobraram de 1 a 27 buscas sem resposta por dia: cada uma e um termo inteiro de um
-// estado que ninguem olhou. Quem pergunta depressa demais ao PNCP tem a conexao cortada por alguns
-// segundos, e insistir no mesmo ritmo so prolonga o corte: aqui vai uma de cada vez, com pausa, e meio
-// minuto parado depois de cada corte. Com teto de 25 minutos, para o dia em que a busca esta fora do ar.
+// estado que ninguem olhou. Em dia ruim o PNCP corta a maior parte das conexoes na hora (29/12/2026: de
+// cada oito pedidos, um respondia) e a seguinte passa: aqui vai uma de cada vez, a cada tres segundos, ate
+// todas responderem. Com teto de 40 minutos, para o dia em que a busca esta mesmo fora do ar.
 const espera = ms => new Promise(x => setTimeout(x, ms));
-const tetoRepescagem = Date.now() + 25 * 60 * 1000;
-for (let volta = 1; falhas.length && volta <= 5 && Date.now() < tetoRepescagem; volta++) {
+const tetoRepescagem = Date.now() + 40 * 60 * 1000;
+for (let volta = 1; falhas.length && Date.now() < tetoRepescagem; volta++) {
   process.stderr.write(`  repescagem ${volta}: ${falhas.length} consultas\n`);
-  await espera(30000);
+  await espera(10000);
   const resto = falhas; falhas = [];
   for (const j of resto) {
     if (Date.now() > tetoRepescagem) { falhas.push(j); continue; }
     try {
-      const d = await getJson(buscaUrl(j), 2);
-      for (const it of (d.items || [])) res.set(it.numero_controle_pncp, it);
-      await espera(1500);
-    } catch { falhas.push(j); await espera(30000); }
+      falhas.push(...guarda(j, await getJson(buscaUrl(j), 1)));
+    } catch { falhas.push(j); }
+    await espera(3000);
   }
 }
 errBusca = falhas.length;
@@ -1373,14 +1379,14 @@ try {
   let mudas = 0;
   daAnterior = await daListaAnterior(anterior, vieram, async caminho => {
     const [c, a, s] = caminho.split('/');
-    for (let t = 0; t < 4 && mudas < 3 && Date.now() < tetoAnterior; t++) {
-      await espera(1500);
+    for (let t = 0; t < 20 && mudas < 3 && Date.now() < tetoAnterior; t++) {
+      await espera(3000);
       try {
         const r = await fetch(`https://pncp.gov.br/api/consulta/v1/orgaos/${c}/compras/${a}/${s}`, { signal: AbortSignal.timeout(20000) });
         if (r.status === 404) { mudas = 0; return 'nao existe'; }
         if (r.ok) { const j = await r.json(); mudas = 0; return j; }
+        if (r.status === 429) await espera(35000);
       } catch { /* de novo */ }
-      await espera(30000);
     }
     mudas++;
     return null;

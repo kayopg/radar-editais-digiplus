@@ -71,7 +71,8 @@ const saida = {
     // e uma consulta so, com tam_pagina grande, e o /2 passou a mostrar metade
     // dos termos na pagina.
     // (so as da lista principal: a busca das batedeiras tem termos e estados proprios)
-    termos: st.consultas ? Math.round((st.consultas - (st.consultasBatedeira || 0)) / UFS.length) : 0,
+    // (desde 29/12/2026 os estados vao juntos na mesma busca: uma consulta por termo)
+    termos: st.consultas ? st.consultas - (st.consultasBatedeira || 0) : 0,
     candidatos: st.unicos ?? 0,
     editais: linhas.length,
     porUf: st.porUf ?? {},
