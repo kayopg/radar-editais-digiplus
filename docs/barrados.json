@@ -1,25 +1,6 @@
 {
- "varredura": "2026-12-29",
+ "varredura": "2026-12-30",
  "editais": [
-  {
-   "path": "08167306000149/2026/155",
-   "municipio": "Nísia Floresta",
-   "uf": "RN",
-   "edital": "Edital nº 24/2026",
-   "objeto": "[Portal de Compras Públicas] - REGISTRO DE PREÇOS PARA FUTURA E EVENTUAL AQUISIÇÃO DE UTENSÍLIOS E EQUIPAMENTOS DE COZINHA PARA USO NOS DIVERSOS SETORES DA ADMI",
-   "exige": [
-    "Amostra",
-    "Garantia contratual"
-   ],
-   "trechos": {
-    "Amostra": [
-     " 23, centro, nisia floresta/rn, cep: 59164-000, telefone: (84) 3277-2259 e-mail: prefeitura@nisiafloresta.rn.gov.br acima, o pregoeiro exigira que o licitante classificado em primeiro lugar apresente amostra, sob pena de nao aceitacao da proposta, no local a ser indicado e dentro de 03 (tres) dias uteis contados da solicitacao. 8.18.3.1. por meio de mensagem no sistema, sera divulgado o local e ho"
-    ],
-    "Garantia contratual": [
-     "ar, a qualquer momento, a manutencao do equilibrio economico dos contratos com base no disposto no art. 124, inciso ii, alinea “d”, da lei nº 14.133, de 2021. 7.25. o contratado devera complementar a garantia contratual anteriormente prestada, de modo que se mantenha a proporcao inicial em relacao ao valor contratado. 7.26. a majoracao da tarifa de transporte publico gera a possibilidade de revisa"
-    ]
-   }
-  },
   {
    "path": "01336261000140/2026/130",
    "municipio": "Chapecó",
@@ -319,6 +300,22 @@
    "trechos": {
     "Garantia contratual": [
      "erior, cor branca, painel eletronico, 12 programas de lavagem, 4 niveis de agua, voltagem 220v, 1 ano de garantia, acompanhada de manual de instrucoes em portugues, o fornecedor devera encaminhar uma garantia contratual, por meio de um termo escrito, que devera esclarecer: no que consiste a garantia; qual o seu prazo; qual o lugar onde deve ser exigida; o que a garantia nao cobre. 24 2,0000 un ___"
+    ]
+   }
+  },
+  {
+   "path": "87866745000116/2026/583",
+   "municipio": "Vacaria",
+   "uf": "RS",
+   "edital": "Edital nº 300030 | Processo 5676/2026",
+   "objeto": "Aquisicao de equipamentos e materiais clinicos e odontologicos",
+   "exige": [
+    "Amostra"
+   ],
+   "trechos": {
+    "Amostra": [
+     "orte. devera permitir a utilizacao de gelo reciclavel ou acumuladores termicos compativeis com sua capacidade, possibilitando o acondicionamento dos elementos refrigerantes sem contato direto com as amostras biologicas. devera possuir termometro digital externo, integrado ou fixado a caixa, com visor de facil visualizacao, permitindo o acompanhamento da temperatura interna sem necessidade de abert",
+     "ra acomodar laminas de microscopia com medidas aproximadas de 25,4 × 76,2 mm, mantendo-as organizadas e separadas, de modo a reduzir o risco de contato entre as pecas, quebra, contaminacao e troca de amostras. o material devera ser lavavel, reutilizavel, resistente a umidade e aos agentes de limpeza compativeis com sua composicao, permitindo facil higienizacao. devera apresentar acabamento adequad"
     ]
    }
   },
