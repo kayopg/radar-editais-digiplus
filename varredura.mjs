@@ -103,7 +103,7 @@ const CAT = [
   // 15/10/2026: "nem chapa para grelhar carnes" (usuario). A chapa entrava pela
   // "fritadeira" do catalogo "Chapa Assadeira/Fritadeira" (Florianopolis/SC, edital
   // 377, item 20): sai pelo VETO_ITEM, so na frente do produto.
-  ["CC",["fogao","forno","microondas","micro-ondas","micro ondas","cooktop","fritadeira","salamandra","caldeirao","panela eletrica","churrasqueira","buffet","banho maria","banho-maria","estufa para salgados"]],
+  ["CC",["fogao","forno","microondas","micro-ondas","micro ondas","cooktop","fritadeira","salamandra","caldeirao","panela eletrica","churrasqueira","buffet","banho maria","banho-maria"]],
   // PR e EP viraram uma so em 23/09/2026, a pedido do usuario: na pagina as
   // duas eram "Para preparar" e "Para o dia a dia", e ele preferiu um rotulo
   // unico, "Eletrodomesticos". Masseira e amassadeira sairam na mesma conversa, e
@@ -1025,7 +1025,12 @@ const VETO_ITEM = ["evaporador de agua","mangueira","chapa fogao","chapa para fo
 // 29/12/2026 (usuario, "sim" a tirar): o bebedouro de animal de laboratorio, a garrafa de polissulfona da gaiola,
 // "Bebedouro Animal Laboratório ... mini-isoladores de camundongos" (UFSM, Santa Maria/RS, edital 495, itens 33
 // e 34), em qualquer lugar. O bovino e o australiano ja saiam.
-"bebedouro animal","animal laboratorio","camundongo","mini-isolador","mini isolador"];
+"bebedouro animal","animal laboratorio","camundongo","mini-isolador","mini isolador",
+// 30/12/2026 (usuario, "nao cotamos nenhum desses dois itens"; Teutonia/RS, edital 58, itens 23 e 32): o conjunto
+// de exaustao da cozinha, coifa + duto + exaustor instalados, so na frente (VETO_SO_NA_FRENTE) — a coifa avulsa,
+// tambem a "com sistema de exaustao", segue no radar (14/10/2026) —, e a estufa de salgados.
+"conjunto de exaustao","conjunto exaustao","sistema de exaustao","kit de exaustao","kit exaustao","conjunto exaustor","conjunto de exaustor","kit exaustor",
+"estufa para salgado","estufa para salgados","estufa de salgado","estufa de salgados","estufa p/ salgados","estufa salgados","estufa dupla para salgados"];
 
 // 5.3e - termos de PECA ou ACESSORIO: so vetam quando vem antes do termo da
 // categoria, isto e, quando sao o nome do produto (ver veto-item.mjs). Os outros
@@ -1042,7 +1047,7 @@ const VETO_ITEM = ["evaporador de agua","mangueira","chapa fogao","chapa para fo
 // do buffet: ver o fim da VETO_ITEM)
 // (e "esteira para": a "esteira para forno turbo" e acessorio, o "BUFFET ELETRICO
 // ... COM ESTEIRA PARA APOIAR O PRATO" de Bombinhas/SC e o buffet, 14/10/2026)
-const VETO_SO_NA_FRENTE = ["caixa em pvc","caixa de pvc","caixa pvc","caixa de passagem","caixa para instalacao","caixa p/ instalacao","caixa de instalacao","caixa para pre instalacao","caixa para pre-instalacao","caixa de pre-instalacao","conjunto ventilacao","conjunto de ventilacao","pote","potes","queimador","gas liquefeito","botijoes","carga de gas","gas de cozinha","gas glp","glp p13","glp p-13","glp (p13)","esteira para","aparador","refeicao","refeicoes","almoco","jantar","lanche","toalha","concha","display","evaporador de agua","mangueira","chapa fogao","chapa para fogao","chapa bifeteira","chapa bifeira","balcao multiuso","balcao para forno","balcao para micro","bucha","difusor","motor ventilador","motor do ventilador","motor de ventilacao","masseira","manometro","manifold","suporte para tv","suporte de tv","pedestal para","suporte pedestal","armario","prateleira",
+const VETO_SO_NA_FRENTE = ["conjunto de exaustao","conjunto exaustao","sistema de exaustao","kit de exaustao","kit exaustao","conjunto exaustor","conjunto de exaustor","kit exaustor","caixa em pvc","caixa de pvc","caixa pvc","caixa de passagem","caixa para instalacao","caixa p/ instalacao","caixa de instalacao","caixa para pre instalacao","caixa para pre-instalacao","caixa de pre-instalacao","conjunto ventilacao","conjunto de ventilacao","pote","potes","queimador","gas liquefeito","botijoes","carga de gas","gas de cozinha","gas glp","glp p13","glp p-13","glp (p13)","esteira para","aparador","refeicao","refeicoes","almoco","jantar","lanche","toalha","concha","display","evaporador de agua","mangueira","chapa fogao","chapa para fogao","chapa bifeteira","chapa bifeira","balcao multiuso","balcao para forno","balcao para micro","bucha","difusor","motor ventilador","motor do ventilador","motor de ventilacao","masseira","manometro","manifold","suporte para tv","suporte de tv","pedestal para","suporte pedestal","armario","prateleira",
 "embalagem","embalag","saco","sabao","detergente","limpa forno","limpador","desengordurante","amaciante","lava roupas em po",
 "refil","filtro refil","unidade filtrante","elemento filtrante","filtro purificacao","disco abrasivo","manta abrasiva",
 "cooler","gabinete","nobreak","no-break","conector","gas refrigerante","gas refrigeracao","pecas e acessorios","pecas /","pecas/",

@@ -401,7 +401,9 @@ Sem eles cerca de 60% da lista é lixo. Aplicados nesta ordem, dentro do `varred
    descritivo do edital diz o que é: Bento Gonçalves/RS, catálogo "Forno Industrial").
    Na conferência da lista de produtos do usuário (14/10/2026) voltou a **coifa** (categoria
    "Para exaustão", só RS, SC e PR; tinha saído em 23/09 junto com exaustor e depurador,
-   que seguem fora), o **buffet** passou a entrar com qualquer nome ("self service",
+   que seguem fora; desde 30/12/2026 sai também o **conjunto de exaustão**, coifa + duto + exaustor
+   instalados, quando é ele que abre o nome, e a **estufa de salgados** — usuário, "não cotamos nenhum
+   desses dois itens", Teutônia/RS 58, itens 23 e 32 —; a coifa avulsa fica), o **buffet** passou a entrar com qualquer nome ("self service",
    "aquecido", "carro térmico (buffet)") e a lavadora de roupas também como
    "lavadoura". O que o nome novo puxaria e não é da casa sai pela VETO_ITEM: o móvel de
    sala ("aparador buffet", buffet de madeira/MDF/MDP), a comida servida em buffet
